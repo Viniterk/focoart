@@ -1,0 +1,25 @@
+{
+  "name": "focoart-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Site Foco Art Seguros + sistema de certificados de seguro de obras de arte",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "dev": "node tests/devserver.mjs",
+    "test": "node tests/run.mjs",
+    "test:e2e": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
+    "@sparticuz/chromium": "^158.0.1",
+    "exceljs": "^4.4.0",
+    "mammoth": "^1.13.1",
+    "puppeteer-core": "^26.1.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
+  }
+}

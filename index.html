@@ -551,6 +551,14 @@ footer {
   transition: background 0.2s;
 }
 .btn-modal-cta:hover { background: var(--gold-light); }
+.btn-modal-ghost { background: transparent; border: 0.5px solid var(--gold-dim); color: var(--gold); margin: 12px 0 0; width: fit-content; max-width: 100%; }
+.btn-modal-ghost:hover { background: var(--gold); color: #04060A; }
+/* Menu com 7 itens: aperta o espaçamento em telas médias para não quebrar */
+@media (min-width: 901px) and (max-width: 1180px) {
+  .nav-links { gap: 16px; }
+  .nav-links a { letter-spacing: 0.06em; }
+  .nav-logo { font-size: 18px; }
+}
 
 /* ===== TICKER ===== */
 .ticker { overflow: hidden; background: var(--glass); border-top: 0.5px solid var(--border); border-bottom: 0.5px solid var(--border); padding: 12px 0; }
@@ -605,6 +613,7 @@ footer {
     <li><a href="#blog">Blog</a></li>
     <li><a href="#contato">Contato</a></li>
     <li><a href="#portal">Área do Cliente</a></li>
+    <li><a href="/certificados/">Certificados</a></li>
   </ul>
   <div class="nav-right">
     <a href="#contato" class="btn-nav btn-nav-gold">Solicitar Cotação</a>
@@ -1398,6 +1407,7 @@ footer {
         <li><a href="#parceiros">Parceiros</a></li>
         <li><a href="#blog">Blog</a></li>
         <li><a href="#portal">Área do Cliente</a></li>
+        <li><a href="/certificados/">Certificados de Seguro</a></li>
         <li><a href="mailto:parcerias@focoartseguros.com.br">Seja Parceiro</a></li>
       </ul>
     </div>
@@ -1432,6 +1442,7 @@ footer {
     <p class="modal-sub" id="modal-sub"></p>
     <ul class="modal-features" id="modal-features"></ul>
     <a href="#contato" class="btn-modal-cta" onclick="closeModalDirect()">Solicitar Cotação para este Segmento</a>
+    <a href="/certificados/" id="modal-cert" class="btn-modal-cta btn-modal-ghost" style="display:none;">Solicitar certificado de seguro</a>
   </div>
 </div>
 
@@ -1609,6 +1620,7 @@ function openModal(key) {
   document.getElementById('modal-title').textContent = d.title;
   document.getElementById('modal-sub').textContent = d.sub;
   document.getElementById('modal-features').innerHTML = d.features.map(f => `<li>${f}</li>`).join('');
+  document.getElementById('modal-cert').style.display = key === 'arte' ? 'block' : 'none';
   document.getElementById('modal-overlay').classList.add('open');
   document.body.style.overflow = 'hidden';
 }

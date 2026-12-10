@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Área da Seguradora · Foco Art Seguros</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/certificados/assets/certificados.css">
+</head>
+<body>
+<div class="site-bg"></div><div class="site-grain"></div>
+<header class="topbar">
+  <a class="logo" href="/">Foco Art <span>Seguros</span></a>
+  <nav>
+    <a href="/certificados/"><span class="voltar-txt">Área do segurado</span><span aria-hidden="true" class="so-mobile">←</span></a>
+    <span class="quem" id="quem"></span>
+    <a href="#" id="sair" hidden>Sair</a>
+  </nav>
+</header>
+
+<main>
+  <p id="carregando" class="dica">Carregando…</p>
+
+  <!-- Login -->
+  <section id="v-login" hidden>
+    <div class="titulo" style="text-align:center">
+      <span class="eyebrow">Acesso restrito</span>
+      <h1 class="h2">Área da <em>seguradora</em></h1>
+      <p class="lead" style="margin:0 auto">Entre para conferir as solicitações, assinar e emitir os certificados.</p>
+    </div>
+    <div class="card auth">
+      <form id="f-login" novalidate>
+        <div class="campo"><label for="l-email">E-mail</label><input id="l-email" type="email" autocomplete="email" required></div>
+        <div class="campo espaco"><label for="l-senha">Senha</label><input id="l-senha" type="password" autocomplete="current-password" required></div>
+        <div class="espaco"><button class="btn" style="width:100%" type="submit">Entrar</button></div>
+        <p class="status-linha espaco" id="login-msg" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Logado, mas sem perfil de seguradora -->
+  <section id="v-negado" hidden>
+    <div class="card auth" style="text-align:center">
+      <h3>Acesso restrito</h3>
+      <p class="lead" style="margin:0 auto 20px">Esta área é exclusiva da seguradora. Sua conta é de segurado.</p>
+      <a class="btn" href="/certificados/">Ir para minhas solicitações</a>
+    </div>
+  </section>
+
+  <!-- Área da seguradora -->
+  <section id="v-app" hidden>
+    <div class="tabs" role="tablist">
+      <button class="tab ativa" type="button" data-aba="lista" role="tab">Solicitações</button>
+      <button class="tab" type="button" data-aba="config" role="tab">Configurações do modelo <span id="alerta-cfg" hidden style="color:var(--gold)">●</span></button>
+    </div>
+
+    <!-- Lista -->
+    <div id="p-lista">
+      <div id="lista-wrap" class="card">
+        <div class="linha entre" style="margin-bottom:10px">
+          <h3 style="margin:0">Solicitações</h3>
+          <div class="campo" style="min-width:170px"><label for="filtro" style="position:absolute;left:-9999px">Filtrar por status</label>
+            <select id="filtro"><option value="pendente">Pendentes</option><option value="emitido">Emitidos</option><option value="recusado">Recusados</option><option value="">Todos</option></select></div>
+        </div>
+        <p class="status-linha" id="lista-msg" role="alert"></p>
+        <div id="lista"></div>
+      </div>
+
+      <!-- Detalhe -->
+      <div id="det" hidden>
+        <div class="linha" style="margin-bottom:14px">
+          <button class="btn fantasma mini" type="button" id="voltar">← Voltar</button>
+          <button class="btn mini" type="button" id="emitir">Assinar e emitir</button>
+          <button class="btn fantasma mini" type="button" id="pdf">Baixar PDF</button>
+          <button class="btn perigo mini" type="button" id="recusar">Recusar</button>
+          <button class="btn mini" type="button" id="reabrir">Reabrir solicitação</button>
+        </div>
+        <div class="aviso atencao" id="sem-config" hidden style="margin-bottom:14px">Para emitir, cadastre o <strong>nome do signatário</strong> e a <strong>assinatura</strong> em <a href="#" id="ir-config">Configurações do modelo</a>.</div>
+
+        <div class="card destaque" id="confirma-emitir" hidden>
+          <p class="lead" style="margin-bottom:14px">Confirmar a emissão? O certificado será assinado por <strong id="ce-nome"></strong>, receberá data e hora, e <strong>o conteúdo ficará travado</strong>.</p>
+          <div class="linha"><button class="btn" type="button" id="ce-sim">Sim, assinar e emitir</button><button class="btn fantasma" type="button" id="ce-nao">Cancelar</button></div>
+        </div>
+        <div class="card destaque" id="confirma-recusar" hidden>
+          <div class="campo"><label for="motivo">Motivo da recusa (opcional, o segurado poderá ser informado)</label><textarea id="motivo" maxlength="500" style="min-height:70px"></textarea></div>
+          <div class="linha espaco"><button class="btn perigo" type="button" id="cr-sim">Confirmar recusa</button><button class="btn fantasma" type="button" id="cr-nao">Cancelar</button></div>
+        </div>
+
+        <p class="status-linha" id="det-msg" role="status" style="margin-bottom:10px"></p>
+        <div class="dica" id="det-info" style="margin-bottom:12px"></div>
+        <div class="palco" id="palco"><div class="folha" id="folha"><iframe id="previa" title="Pré-visualização do certificado" sandbox="allow-same-origin"></iframe></div></div>
+        <p class="dica espaco">Logo, dados da empresa, coberturas e assinatura vêm de “Configurações do modelo”. O PDF baixado é gerado a partir deste mesmo documento.</p>
+      </div>
+    </div>
+
+    <!-- Configurações -->
+    <div id="p-config" hidden>
+      <div class="card">
+        <h3>Modelo do certificado</h3>
+        <div class="grid">
+          <div class="campo"><label for="c-nome">Razão social</label><input id="c-nome" maxlength="200"></div>
+          <div class="campo"><label for="c-reg">CNPJ / Registro SUSEP</label><input id="c-reg" maxlength="150"></div>
+          <div class="campo full"><label for="c-end">Endereço / contato (aparece no topo)</label><input id="c-end" maxlength="400"></div>
+          <div class="campo"><label for="c-signome">Nome do signatário <span class="obrig">*</span></label><input id="c-signome" maxlength="150"></div>
+          <div class="campo"><label for="c-sigcargo">Cargo</label><input id="c-sigcargo" maxlength="150"></div>
+          <div class="campo full"><label for="c-cob">Coberturas e condições (texto fixo de todos os certificados)</label><textarea id="c-cob" maxlength="8000" style="min-height:170px"></textarea></div>
+          <div class="campo full"><label for="c-rod">Rodapé</label><input id="c-rod" maxlength="400"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Logo</h3>
+        <div class="linha"><img id="logo-prev" class="previa-img" alt="Logo atual" hidden>
+          <input type="file" id="logo-in" accept="image/png,image/jpeg,image/webp" style="max-width:300px">
+          <button class="btn fantasma mini" type="button" id="logo-rm">Remover</button></div>
+        <p class="dica espaco">Aparece no canto esquerdo do cabeçalho. PNG com fundo transparente fica melhor.</p>
+      </div>
+      <div class="card">
+        <h3>Assinatura <span class="obrig" style="font-size:14px;color:var(--gold)">*</span></h3>
+        <p class="dica" style="margin-bottom:12px">Desenhe com o mouse ou o dedo, ou envie uma imagem da assinatura.</p>
+        <canvas id="sig" class="assinar" width="880" height="260" aria-label="Área para desenhar a assinatura"></canvas>
+        <div class="linha espaco">
+          <button class="btn fantasma mini" type="button" id="sig-limpar">Limpar desenho</button>
+          <input type="file" id="sig-in" accept="image/png,image/jpeg,image/webp" style="max-width:300px">
+        </div>
+        <div class="espaco"><span class="dica">Assinatura salva:</span><img id="sig-prev" class="previa-img" alt="Assinatura atual" hidden style="margin-top:6px"><span class="dica" id="sig-vazia"> nenhuma</span></div>
+      </div>
+      <div class="linha"><button class="btn" id="salvar-cfg" type="button">Salvar configurações</button><span class="status-linha" id="cfg-msg" role="status"></span></div>
+    </div>
+  </section>
+</main>
+<style>.so-mobile{display:none}@media(max-width:640px){.so-mobile{display:inline}}</style>
+<script type="module" src="/certificados/assets/seguradora.js"></script>
+</body>
+</html>
