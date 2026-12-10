@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Certificado de Seguro · Foco Art Seguros</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/certificados/assets/certificados.css">
+</head>
+<body>
+<div class="site-bg"></div><div class="site-grain"></div>
+
+<header class="topbar">
+  <a class="logo" href="/">Foco Art <span>Seguros</span></a>
+  <nav>
+    <a href="/"><span aria-hidden="true">←</span> <span class="voltar-txt">Voltar ao site</span></a>
+    <span class="quem" id="quem"></span>
+    <a href="#" id="sair" hidden>Sair</a>
+  </nav>
+</header>
+
+<main>
+  <p id="carregando" class="dica">Carregando…</p>
+
+  <!-- ======= ENTRAR / CRIAR CONTA ======= -->
+  <section id="v-auth" hidden>
+    <div class="titulo" style="text-align:center">
+      <span class="eyebrow">Obras de Arte</span>
+      <h1 class="h2">Certificado de <em>seguro</em></h1>
+      <p class="lead" style="margin:0 auto">Solicite o certificado de seguro das suas obras de arte. Você acompanha o andamento e baixa o PDF assim que for emitido.</p>
+    </div>
+    <div class="card auth">
+      <div class="tabs" role="tablist">
+        <button class="tab ativa" type="button" data-auth="entrar" role="tab">Entrar</button>
+        <button class="tab" type="button" data-auth="criar" role="tab">Criar conta</button>
+      </div>
+      <form id="f-entrar" novalidate>
+        <div class="campo"><label for="e-email">E-mail</label><input id="e-email" type="email" autocomplete="email" required></div>
+        <div class="campo espaco"><label for="e-senha">Senha</label><input id="e-senha" type="password" autocomplete="current-password" required></div>
+        <div class="espaco"><button class="btn" style="width:100%" type="submit">Entrar</button></div>
+        <p class="status-linha espaco" id="auth-msg-entrar" role="alert"></p>
+      </form>
+      <form id="f-criar" novalidate hidden>
+        <div class="campo"><label for="c-nome">Nome completo ou razão social</label><input id="c-nome" autocomplete="name" required></div>
+        <div class="campo espaco"><label for="c-email">E-mail</label><input id="c-email" type="email" autocomplete="email" required></div>
+        <div class="campo espaco"><label for="c-senha">Senha (mínimo 8 caracteres)</label><input id="c-senha" type="password" autocomplete="new-password" minlength="8" required></div>
+        <div class="espaco"><button class="btn" style="width:100%" type="submit">Criar conta</button></div>
+        <p class="status-linha espaco" id="auth-msg-criar" role="alert"></p>
+        <p class="dica">Seus dados pessoais e financeiros são usados apenas para a emissão do certificado, conforme a LGPD.</p>
+      </form>
+    </div>
+  </section>
+
+  <!-- ======= ÁREA DO SEGURADO ======= -->
+  <section id="v-app" hidden>
+    <div class="titulo">
+      <span class="eyebrow">Obras de Arte</span>
+      <h1 class="h2">Certificado de <em>seguro</em></h1>
+      <p class="lead">Envie os dados das obras. A seguradora confere, assina e emite o certificado. Você acompanha tudo por aqui.</p>
+    </div>
+    <div class="aviso atencao" id="aviso-seguradora" hidden style="margin-bottom:20px">Você está logado como seguradora. <a href="/certificados/seguradora/">Abrir a área da seguradora →</a></div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab ativa" type="button" data-aba="nova" role="tab">Nova solicitação</button>
+      <button class="tab" type="button" data-aba="minhas" role="tab">Minhas solicitações</button>
+    </div>
+
+    <!-- Nova solicitação -->
+    <div id="p-nova">
+      <div class="card destaque" id="confirmacao" hidden>
+        <h3>Solicitação enviada ✔</h3>
+        <p class="lead">Seu protocolo é <strong id="proto" style="color:var(--gold);font-size:22px;letter-spacing:.08em"></strong>. A seguradora vai conferir os dados e emitir o certificado. Guarde o protocolo para consultas.</p>
+        <p class="dica espaco" id="conf-email"></p>
+        <div class="linha espaco">
+          <button class="btn" type="button" id="ver-minhas">Acompanhar solicitação</button>
+          <button class="btn fantasma" type="button" id="nova-outra">Fazer outra solicitação</button>
+        </div>
+      </div>
+
+      <div id="bloco-form">
+        <div class="card destaque" id="importar">
+          <h3><small>Opcional</small> Tem um arquivo com os dados? Preenchemos para você</h3>
+          <div class="soltar" id="soltar" role="button" tabindex="0" aria-label="Escolher arquivo para importar">
+            <strong>Escolha ou arraste o arquivo</strong>
+            <span class="dica">Planilha (.xlsx, .csv), Word (.docx), PDF, texto (.txt, .json) ou foto/imagem do documento · até 4 MB</span>
+            <input type="file" id="arquivo" hidden accept=".xlsx,.csv,.tsv,.docx,.pdf,.txt,.md,.json,.png,.jpg,.jpeg,.webp">
+          </div>
+          <div class="linha espaco">
+            <button class="btn fantasma mini" type="button" id="modelo">Baixar planilha modelo (CSV)</button>
+            <span class="status-linha" id="imp-msg" role="status"></span>
+          </div>
+          <p class="dica espaco">🔒 <strong>Aviso de privacidade:</strong> o conteúdo do arquivo é processado por inteligência artificial (Claude, da Anthropic) <em>apenas</em> para preencher o formulário abaixo. Ele não é guardado. Revise tudo antes de enviar.</p>
+        </div>
+
+        <form id="f" novalidate autocomplete="off">
+          <div class="card">
+            <h3><small>1</small> Segurado</h3>
+            <div class="grid">
+              <div class="campo" data-campo="segurado"><label for="segurado">Nome / Razão social <span class="obrig">*</span></label><input id="segurado" name="segurado" maxlength="200" required autocomplete="name"></div>
+              <div class="campo" data-campo="doc"><label for="doc">CPF / CNPJ <span class="obrig">*</span></label><input id="doc" name="doc" maxlength="32" required inputmode="numeric"></div>
+              <div class="campo full" data-campo="endereco"><label for="endereco">Endereço <span class="obrig">*</span></label><input id="endereco" name="endereco" maxlength="300" required autocomplete="street-address"></div>
+              <div class="campo" data-campo="email"><label for="email">E-mail para contato <span class="obrig">*</span></label><input id="email" name="email" type="email" maxlength="254" required autocomplete="email"></div>
+              <div class="campo" data-campo="tel"><label for="tel">Telefone</label><input id="tel" name="tel" type="tel" maxlength="40" autocomplete="tel"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3><small>2</small> Seguro</h3>
+            <div class="grid">
+              <div class="campo" data-campo="apolice"><label for="apolice">Nº da apólice (se houver)</label><input id="apolice" name="apolice" maxlength="60"></div>
+              <div class="campo" data-campo="finalidade"><label for="finalidade">Finalidade do certificado <span class="obrig">*</span></label>
+                <select id="finalidade" name="finalidade" required>
+                  <option>Acervo / guarda</option><option>Exposição</option><option>Transporte</option><option>Empréstimo</option><option>Financiamento / garantia</option><option>Outra</option>
+                </select></div>
+              <div class="campo" data-campo="ini"><label for="ini">Início da vigência <span class="obrig">*</span></label><input id="ini" name="ini" type="date" required></div>
+              <div class="campo" data-campo="fim"><label for="fim">Fim da vigência <span class="obrig">*</span></label><input id="fim" name="fim" type="date" required></div>
+              <div class="campo full" data-campo="local"><label for="local">Local onde as obras ficarão <span class="obrig">*</span></label><input id="local" name="local" maxlength="400" required placeholder="Endereço de guarda, exposição ou trajeto do transporte"></div>
+              <div class="campo full" data-campo="benef"><label for="benef">Beneficiário / quem exige o certificado (opcional)</label><input id="benef" name="benef" maxlength="200" placeholder="Ex.: museu, banco, galeria"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3><small>3</small> Obras</h3>
+            <div id="obras"></div>
+            <p class="msg-campo" id="obras-erro" role="alert"></p>
+            <div class="linha entre espaco">
+              <button class="btn fantasma mini" type="button" id="add-obra">+ Adicionar obra</button>
+              <span class="dica">Total segurado: <strong class="total" id="total">R$ 0,00</strong></span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="campo" data-campo="obs"><label for="obs">Observações</label><textarea id="obs" name="obs" maxlength="3000"></textarea></div>
+            <div class="linha espaco"><button class="btn" id="enviar" type="submit">Enviar solicitação</button><span class="status-linha" id="msg" role="alert"></span></div>
+            <p class="dica espaco">🔒 Suas informações são tratadas com total confidencialidade e usadas apenas para emitir o certificado (LGPD).</p>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Minhas solicitações -->
+    <div id="p-minhas" hidden>
+      <div class="card">
+        <div class="linha entre" style="margin-bottom:6px"><h3 style="margin:0">Minhas solicitações</h3><button class="btn fantasma mini" type="button" id="atualizar">Atualizar</button></div>
+        <p class="status-linha" id="lista-msg" role="status"></p>
+        <div id="lista"></div>
+      </div>
+    </div>
+  </section>
+</main>
+<script type="module" src="/certificados/assets/segurado.js"></script>
+</body>
+</html>

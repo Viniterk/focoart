@@ -1,0 +1,78 @@
+-- Esquema do sistema de certificados (Foco Art Seguros)
+-- Pode ser colado no SQL Editor do Neon. É seguro rodar mais de uma vez.
+
+create table if not exists usuarios (
+  id uuid primary key,
+  email text not null unique,
+  nome text not null,
+  senha_hash text not null,
+  papel text not null default 'segurado' check (papel in ('segurado','seguradora')),
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists solicitacoes (
+  id uuid primary key,
+  protocolo text not null unique,
+  user_id uuid not null references usuarios(id),
+  status text not null default 'pendente' check (status in ('pendente','emitido','recusado')),
+  segurado_nome text not null,
+  segurado_doc text not null,
+  segurado_endereco text not null,
+  segurado_email text not null,
+  segurado_tel text not null default '',
+  apolice text not null default '',
+  finalidade text not null,
+  vigencia_inicio date not null,
+  vigencia_fim date not null,
+  local_risco text not null,
+  beneficiario text not null default '',
+  observacoes text not null default '',
+  valor_total numeric(16,2) not null,
+  criado_em timestamptz not null default now(),
+  emitido_em timestamptz,
+  emitido_por_nome text,
+  emitido_por_user uuid references usuarios(id),
+  recusado_em timestamptz,
+  recusa_motivo text not null default '',
+  config_emissao jsonb,
+  check (vigencia_fim > vigencia_inicio)
+);
+
+create index if not exists solicitacoes_user_idx on solicitacoes (user_id, criado_em desc);
+
+create index if not exists solicitacoes_status_idx on solicitacoes (status, criado_em desc);
+
+create table if not exists obras (
+  id bigserial primary key,
+  solicitacao_id uuid not null references solicitacoes(id) on delete cascade,
+  ordem int not null,
+  titulo text not null,
+  artista text not null,
+  ano text not null default '',
+  tecnica text not null default '',
+  dimensoes text not null default '',
+  valor numeric(16,2) not null check (valor > 0)
+);
+
+create index if not exists obras_solicitacao_idx on obras (solicitacao_id, ordem);
+
+create table if not exists eventos (
+  id bigserial primary key,
+  solicitacao_id uuid not null references solicitacoes(id) on delete cascade,
+  tipo text not null,
+  por_user uuid references usuarios(id),
+  em timestamptz not null default now()
+);
+
+create table if not exists config_seguradora (
+  id int primary key check (id = 1),
+  dados jsonb not null default '{}'::jsonb,
+  atualizado_em timestamptz not null default now()
+);
+
+create table if not exists limites (
+  chave text not null,
+  em timestamptz not null default now()
+);
+
+create index if not exists limites_idx on limites (chave, em);

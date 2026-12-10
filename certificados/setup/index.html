@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Configuração inicial · Foco Art Seguros</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/certificados/assets/certificados.css">
+</head>
+<body>
+<div class="site-bg"></div><div class="site-grain"></div>
+<header class="topbar"><a class="logo" href="/">Foco Art <span>Seguros</span></a><nav><a href="/">← Voltar ao site</a></nav></header>
+<main>
+  <div class="titulo" style="text-align:center">
+    <span class="eyebrow">Uso único</span>
+    <h1 class="h2">Configuração <em>inicial</em></h1>
+    <p class="lead" style="margin:0 auto">Cria as tabelas do banco e a conta de acesso da seguradora. Exige o código <code>SETUP_TOKEN</code> definido na Vercel. Depois de usar, remova essa variável.</p>
+  </div>
+  <div class="card auth">
+    <form id="f" novalidate>
+      <div class="campo"><label for="token">Código de configuração (SETUP_TOKEN)</label><input id="token" type="password" autocomplete="off" required></div>
+      <div class="campo espaco"><label for="nome">Nome de quem vai assinar / usar</label><input id="nome" autocomplete="name" required></div>
+      <div class="campo espaco"><label for="email">E-mail de acesso</label><input id="email" type="email" autocomplete="email" required></div>
+      <div class="campo espaco"><label for="senha">Senha (mínimo 10 caracteres)</label><input id="senha" type="password" autocomplete="new-password" minlength="10" required></div>
+      <div class="espaco"><button class="btn" style="width:100%" type="submit" id="ok">Criar acesso da seguradora</button></div>
+      <p class="status-linha espaco" id="msg" role="alert"></p>
+    </form>
+    <p class="aviso ok espaco" id="pronto" hidden>Pronto! Banco configurado e conta criada. <a href="/certificados/seguradora/">Entrar na área da seguradora →</a><br>Agora remova a variável SETUP_TOKEN na Vercel e faça um novo deploy.</p>
+  </div>
+</main>
+<script type="module" src="/certificados/assets/setup.js"></script>
+</body>
+</html>
