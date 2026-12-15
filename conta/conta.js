@@ -2,6 +2,7 @@
 // Usa a mesma conta (e o mesmo cookie de sessão) em todas as páginas: entrou em uma, está em todas.
 // Todo texto vindo do servidor entra via textContent (helper h), nunca innerHTML.
 import { h, api, brl, dataBR, baixaPdf } from '/certificados/assets/common.js';
+import { montaBotaoGoogle } from './google.js';
 
 const slot = document.getElementById('conta-slot');
 const portal = document.getElementById('portal-conta');
@@ -120,10 +121,14 @@ function abreModal(aba = 'entrar') {
   enviar(fEntrar, 'login', () => ({ email: fEntrar.querySelector('#fa-e-email').value, senha: fEntrar.querySelector('#fa-e-senha').value }));
   enviar(fCriar, 'register', () => ({ nome: fCriar.querySelector('#fa-c-nome').value, email: fCriar.querySelector('#fa-c-email').value, senha: fCriar.querySelector('#fa-c-senha').value }));
 
+  // "Continuar com o Google": o servidor só mostra se estiver configurado (GOOGLE_CLIENT_ID).
+  const gSlot = h('div', { class: 'fa-google', hidden: true }, h('div', { class: 'fa-google-btn' }), h('div', { class: 'fa-ou' }, h('span', {}, 'ou com e-mail')));
+
   const dialogo = h('div', { class: 'fa-dialog', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'fa-titulo' },
     h('button', { type: 'button', class: 'fa-fechar', 'aria-label': 'Fechar', onclick: fechaModal }, '×'),
     h('h2', { id: 'fa-titulo' }, 'Sua ', h('em', {}, 'conta')),
     h('p', { class: 'sub' }, 'Uma conta só para o site: solicite certificados de seguro e acompanhe tudo em um só lugar.'),
+    gSlot,
     h('div', { class: 'fa-abas' }, abas.entrar, abas.criar),
     fEntrar, fCriar, msg,
     h('p', { class: 'fa-nota' }, 'Seus dados pessoais e financeiros são usados apenas para a emissão do certificado, conforme a LGPD.'));
@@ -131,6 +136,14 @@ function abreModal(aba = 'entrar') {
   document.body.append(overlay);
   document.body.style.overflow = 'hidden';
   mostra(aba);
+  montaBotaoGoogle(gSlot, {
+    onUsuario: (u) => {
+      usuario = u;
+      if (dentroDeCertificados) { location.reload(); return; }
+      quemAbriu = null; fechaModal(); desenhaConta(); renderPortal();
+    },
+    onErro: (m) => { msg.className = 'fa-msg erro'; msg.textContent = m; }
+  });
 }
 
 // Qualquer elemento com data-abrir-conta="entrar|criar" abre a janela.
@@ -211,3 +224,13 @@ async function renderPortal() {
 try { usuario = (await api('/api/auth?action=me')).usuario; } catch { usuario = null; }
 desenhaConta();
 renderPortal();
+
+// Página /certificados/ (login embutido na própria página): botão do Google no espaço reservado.
+const gPagina = document.getElementById('google-slot');
+if (gPagina && !usuario) {
+  const gMsg = document.getElementById('google-msg');
+  montaBotaoGoogle(gPagina, {
+    onUsuario: () => location.reload(),
+    onErro: (m) => { if (gMsg) { gMsg.textContent = m; gMsg.className = 'status-linha erro'; } }
+  });
+}

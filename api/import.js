@@ -112,6 +112,7 @@ export default handler(async (req, res) => {
   let nome = '';
   try { nome = decodeURIComponent(String(req.headers['x-filename'] || '')); } catch { /* nome inválido: cai em formato não suportado */ }
   const ext = extensao(nome);
+  await registraLimite(`import:${u.id}`); // conta a tentativa ANTES de processar (arquivos ruins também gastam CPU)
   const buf = await rawBody(req, MAX_BYTES);
   if (!buf.length) throw new HttpError(400, 'Arquivo vazio.');
 
@@ -135,7 +136,6 @@ export default handler(async (req, res) => {
     conteudo = [{ type: 'text', text: `O documento está entre <documento> e </documento>.\n\n<documento>\n${texto.slice(0, MAX_TEXTO)}\n</documento>` }];
   }
 
-  await registraLimite(`import:${u.id}`);
   const bruto = await chamaClaude(conteudo);
   const json = extraiJson(bruto);
   if (!json) throw new HttpError(422, 'Não consegui interpretar o arquivo. Tente outro formato ou preencha manualmente.');

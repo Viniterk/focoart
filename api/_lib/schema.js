@@ -6,8 +6,11 @@ export const SCHEMA = [
   id uuid primary key,
   email text not null unique,
   nome text not null,
-  senha_hash text not null,
+  senha_hash text,
   papel text not null default 'segurado' check (papel in ('segurado','seguradora')),
+  sessao_v integer not null default 0,
+  email_verificado boolean not null default false,
+  google_sub text,
   criado_em timestamptz not null default now()
 )`,
 `create table if not exists solicitacoes (
@@ -38,6 +41,11 @@ export const SCHEMA = [
   extras jsonb not null default '[]'::jsonb,
   check (vigencia_fim > vigencia_inicio)
 )`,
+`alter table usuarios alter column senha_hash drop not null`,
+`alter table usuarios add column if not exists sessao_v integer not null default 0`,
+`alter table usuarios add column if not exists email_verificado boolean not null default false`,
+`alter table usuarios add column if not exists google_sub text`,
+`create unique index if not exists usuarios_google_sub_idx on usuarios (google_sub)`,
 `alter table solicitacoes add column if not exists extras jsonb not null default '[]'::jsonb`,
 `create index if not exists solicitacoes_user_idx on solicitacoes (user_id, criado_em desc)`,
 `create index if not exists solicitacoes_status_idx on solicitacoes (status, criado_em desc)`,

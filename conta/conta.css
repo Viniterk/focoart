@@ -88,3 +88,10 @@
 .fa-status { min-height: 18px; margin-top: 10px; font-size: 12px; color: var(--text-muted, #9A9080); }
 .fa-status.erro { color: #f0958f; } .fa-status.ok { color: #7ee8a2; }
 @media (max-width: 600px) { .fa-portal-card { padding: 26px 20px; } .fa-stats .val { font-size: 24px; } .fa-menu { width: min(264px, calc(100vw - 24px)); } }
+
+/* ----- Continuar com o Google ----- */
+.fa-google { margin-bottom: 18px; }
+.fa-google[hidden] { display: none; }
+.fa-google-btn { display: flex; justify-content: center; min-height: 44px; color-scheme: light; }
+.fa-ou { display: flex; align-items: center; gap: 12px; margin-top: 16px; color: var(--text-faint, #6F6A60); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.fa-ou::before, .fa-ou::after { content: ''; flex: 1; height: .5px; background: var(--border, rgba(201,168,76,.14)); }

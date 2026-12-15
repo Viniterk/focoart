@@ -115,3 +115,35 @@ npm test          # 22 verificações da API (banco em memória)
 - Limite: 20 campos. Nenhuma variável de ambiente nova.
 - Banco de dados: a coluna nova (`extras`) é criada sozinha na primeira solicitação depois do deploy. Se preferir fazer à mão, no SQL Editor do Neon:
   `alter table solicitacoes add column if not exists extras jsonb not null default '[]'::jsonb;`
+
+---
+
+## Login com Google (opcional)
+
+O botão **"Continuar com o Google"** aparece na janela do ícone de conta (home) e em `/certificados/`. Ele **só aparece depois** que a variável `GOOGLE_CLIENT_ID` for criada na Vercel; sem ela o site funciona normalmente só com e-mail e senha.
+
+### Como ativar (uma vez só)
+1. Acesse https://console.cloud.google.com e crie um projeto (ex.: "Foco Art Seguros").
+2. **APIs e serviços → Tela de permissão OAuth**: tipo *Externo*; nome do app, e-mail de suporte e logo (opcional). Escopos: só os básicos (e-mail, perfil, openid). Depois clique em **Publicar app** (sem isso só os "usuários de teste" conseguem entrar).
+3. **APIs e serviços → Credenciais → Criar credenciais → ID do cliente OAuth** → tipo **Aplicativo da Web**.
+4. Em **Origens JavaScript autorizadas** adicione: `https://www.focoartseguros.com.br` (e, para testar no Preview, a URL do preview da Vercel). *Não* precisa de "URI de redirecionamento".
+5. Copie o **ID do cliente** (termina em `.apps.googleusercontent.com`).
+6. Vercel → Settings → Environment Variables → `GOOGLE_CLIENT_ID` = esse valor (Production e Preview) → faça **Redeploy**.
+
+O ID do cliente é público (aparece no navegador); **não há segredo para guardar**.
+
+### Regras de segurança
+- O servidor **verifica o token da Google** (assinatura, emissor, público = nosso ID, validade, e-mail verificado). Nada vindo do navegador é aceito sem isso.
+- **A conta da seguradora nunca entra por Google** (continua e-mail + senha).
+- Quem entra com Google e ainda não tem conta ganha uma conta de cliente (sem senha).
+- Se já existia uma conta com o mesmo e-mail criada por senha (e-mail nunca verificado), ela é vinculada ao Google, **a senha antiga é desativada e as sessões antigas são derrubadas** (impede que alguém que cadastrou o e-mail de outra pessoa continue com acesso).
+
+## Reforço de segurança desta versão
+- Cabeçalhos globais: HSTS, nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, `frame-ancestors`/`object-src`/`base-uri`/`form-action` restritos.
+- `package.json`, `package-lock.json` e `vercel.json` deixam de ser públicos (404).
+- **Sair** agora invalida o cookie no servidor (sai de todos os aparelhos).
+- Limites contra abuso: formulário de solicitação (15/h por conta e 5/h por e-mail de destino — evita usar o site para mandar spam), importação com IA (20/h) e login com Google por IP.
+- Chat do n8n fixado numa versão (`@n8n/chat@2.6.2`) em vez de "sempre a mais nova".
+- O banco se atualiza sozinho na primeira requisição (nenhum SQL manual).
+
+Testes: `npm test` (54 verificações de API/segurança) e, com o servidor de teste (`node tests/devserver.mjs`), `tests/e2e*.mjs` no navegador; `GOOGLE_TEST=1 node tests/devserver.mjs` + `node tests/e2e-google.mjs` simula o Google.

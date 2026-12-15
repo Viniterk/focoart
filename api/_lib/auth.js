@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { q } from './db.js';
 import { HttpError, ip } from './http.js';
+import { garanteMigracoes } from './migra.js';
 
 const scrypt = promisify(crypto.scrypt);
 const COOKIE = 'fa_session';
@@ -39,8 +40,8 @@ function segredo() {
 
 const b64u = (b) => Buffer.from(b).toString('base64url');
 
-export function criaToken(userId) {
-  const corpo = b64u(JSON.stringify({ sub: userId, exp: Math.floor(Date.now() / 1000) + DURACAO_S }));
+export function criaToken(userId, versao = 0) {
+  const corpo = b64u(JSON.stringify({ sub: userId, v: versao, exp: Math.floor(Date.now() / 1000) + DURACAO_S }));
   const ass = crypto.createHmac('sha256', segredo()).update(corpo).digest('base64url');
   return `${corpo}.${ass}`;
 }
@@ -59,9 +60,9 @@ function leToken(token) {
   } catch { return null; }
 }
 
-export function setCookieSessao(res, userId) {
+export function setCookieSessao(res, userId, versao = 0) {
   res.setHeader('Set-Cookie',
-    `${COOKIE}=${criaToken(userId)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${DURACAO_S}`);
+    `${COOKIE}=${criaToken(userId, versao)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${DURACAO_S}`);
 }
 
 export function limpaCookieSessao(res) {
@@ -81,8 +82,17 @@ function cookies(req) {
 export async function usuarioAtual(req) {
   const t = leToken(cookies(req)[COOKIE]);
   if (!t) return null;
-  const rows = await q('select id, email, nome, papel from usuarios where id = $1', [t.sub]);
-  return rows[0] || null;
+  await garanteMigracoes();
+  const rows = await q('select id, email, nome, papel, sessao_v from usuarios where id = $1', [t.sub]);
+  const u = rows[0];
+  // Token de versão antiga (logout/troca de segurança) deixa de valer. Tokens antigos sem "v" valem como versão 0.
+  if (!u || (Number.isInteger(t.v) ? t.v : 0) !== u.sessao_v) return null;
+  return u;
+}
+
+// Invalida TODAS as sessões do usuário (logout seguro: um cookie roubado deixa de funcionar).
+export async function revogaSessoes(userId) {
+  await q('update usuarios set sessao_v = sessao_v + 1 where id = $1', [userId]);
 }
 
 export async function exigeUsuario(req, ...papeis) {

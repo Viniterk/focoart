@@ -149,3 +149,10 @@ canvas.assinar { background: #fff; border: .5px solid var(--border-hi); touch-ac
 .extras-lista dd { margin: 0; color: var(--text); overflow-wrap: anywhere; white-space: pre-line; }
 .extras-lista .sub { display: block; font-size: 11px; color: var(--gold-dim); margin-top: 2px; }
 @media (max-width: 640px) { .extras-lista { grid-template-columns: 1fr; gap: 2px; } .extras-lista dd { margin-bottom: 10px; } }
+
+/* ----- Continuar com o Google (página de certificados) ----- */
+.auth .fa-google { margin-bottom: 18px; }
+.auth .fa-google[hidden] { display: none; }
+.auth .fa-google-btn { display: flex; justify-content: center; min-height: 44px; color-scheme: light; }
+.auth .fa-ou { display: flex; align-items: center; gap: 12px; margin-top: 16px; color: var(--text-faint); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.auth .fa-ou::before, .auth .fa-ou::after { content: ''; flex: 1; height: .5px; background: var(--border); }

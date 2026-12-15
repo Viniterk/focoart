@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { q } from './_lib/db.js';
 import { handler, send, metodo, query, jsonBody, mesmaOrigem, HttpError, UUID_RE } from './_lib/http.js';
-import { exigeUsuario } from './_lib/auth.js';
+import { exigeUsuario, exigeDentroDoLimite, registraLimite } from './_lib/auth.js';
 import { validaSolicitacao } from './_lib/validate.js';
 import { garanteMigracoes } from './_lib/migra.js';
 import { carregaConfig, prontoParaEmitir } from './_lib/config.js';
@@ -92,6 +92,10 @@ export default handler(async (req, res) => {
   const v = validaSolicitacao(jsonBody(req), (await carregaConfig()).campos);
   if (!v.ok) throw new HttpError(400, 'Confira os campos destacados.', { erros: v.erros });
   const d = v.dados;
+  // Anti-abuso: limita solicitações por usuário e e-mails automáticos por destinatário
+  // (sem isso, alguém logado poderia usar o formulário para mandar e-mails em nome da Foco Art).
+  await exigeDentroDoLimite(`sol:${u.id}`, 15, 60, 'Muitas solicitações em pouco tempo. Aguarde um pouco e tente de novo.');
+  await exigeDentroDoLimite(`solmail:${d.segurado_email.toLowerCase()}`, 5, 60, 'Já enviamos várias confirmações para este e-mail. Tente mais tarde.');
   const idNovo = crypto.randomUUID();
   let protocolo = '';
   for (let tent = 0; tent < 6 && !protocolo; tent++) {
@@ -118,6 +122,8 @@ export default handler(async (req, res) => {
     }
   }
   if (!protocolo) throw new HttpError(500, 'Não foi possível gerar o protocolo. Tente novamente.');
+  await registraLimite(`sol:${u.id}`);
+  await registraLimite(`solmail:${d.segurado_email.toLowerCase()}`);
 
   // E-mails (melhor esforço): confirmação ao segurado + aviso à seguradora.
   const resumo = { ...d, protocolo };
