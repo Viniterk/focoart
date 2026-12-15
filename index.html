@@ -164,21 +164,26 @@ nav {
   min-height: 100vh; position: relative;
   display: flex; flex-direction: column;
   align-items: center; justify-content: center;
-  padding: 100px 5vw 80px; text-align: center;
+  padding: 100px 5vw 130px; text-align: center;
   overflow: hidden;
 }
 .hero-content { position: relative; z-index: 2; }
 
 .slide-label {
-  position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%);
-  z-index: 3; display: flex; gap: 10px; align-items: center;
+  position: relative; margin-top: 40px;
+  z-index: 3; display: flex; gap: 4px; align-items: center; justify-content: center;
 }
 .slide-dot {
-  width: 5px; height: 5px; border-radius: 50%;
-  background: var(--text-faint); cursor: pointer; transition: all 0.3s;
-  border: none;
+  width: 20px; height: 20px; padding: 0; border: none; background: none;
+  display: grid; place-items: center; cursor: pointer;
 }
-.slide-dot.active { background: var(--gold); transform: scale(1.4); }
+.slide-dot::before {
+  content: ''; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--text-faint); transition: all 0.3s;
+}
+.slide-dot:hover::before { background: var(--gold-dim); }
+.slide-dot.active::before { background: var(--gold); transform: scale(1.5); }
+.slide-dot:focus-visible { outline: 1px solid var(--gold); outline-offset: 1px; }
 
 .hero-eyebrow {
   font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase;
@@ -672,14 +677,14 @@ footer {
 
   <!-- Slide navigation dots -->
   <div class="slide-label" id="slide-dots">
-    <button class="slide-dot active" onclick="goSlide(0)"></button>
-    <button class="slide-dot" onclick="goSlide(1)"></button>
-    <button class="slide-dot" onclick="goSlide(2)"></button>
-    <button class="slide-dot" onclick="goSlide(3)"></button>
-    <button class="slide-dot" onclick="goSlide(4)"></button>
-    <button class="slide-dot" onclick="goSlide(5)"></button>
-    <button class="slide-dot" onclick="goSlide(6)"></button>
-    <button class="slide-dot" onclick="goSlide(7)"></button>
+    <button class="slide-dot active" onclick="goSlide(0, true)" aria-label="Ir para a imagem 1"></button>
+    <button class="slide-dot" onclick="goSlide(1, true)" aria-label="Ir para a imagem 2"></button>
+    <button class="slide-dot" onclick="goSlide(2, true)" aria-label="Ir para a imagem 3"></button>
+    <button class="slide-dot" onclick="goSlide(3, true)" aria-label="Ir para a imagem 4"></button>
+    <button class="slide-dot" onclick="goSlide(4, true)" aria-label="Ir para a imagem 5"></button>
+    <button class="slide-dot" onclick="goSlide(5, true)" aria-label="Ir para a imagem 6"></button>
+    <button class="slide-dot" onclick="goSlide(6, true)" aria-label="Ir para a imagem 7"></button>
+    <button class="slide-dot" onclick="goSlide(7, true)" aria-label="Ir para a imagem 8"></button>
   </div>
 
   <div class="hero-scroll-hint">
@@ -1491,7 +1496,8 @@ const slides = document.querySelectorAll('.hero-slide');
 const dots = document.querySelectorAll('.slide-dot');
 let slideInterval;
 
-function goSlide(n) {
+function goSlide(n, manual) {
+  if (manual) { clearInterval(slideInterval); slideInterval = setInterval(nextSlide, 7000); }
   slides[currentSlide].classList.remove('active');
   dots[currentSlide].classList.remove('active');
   currentSlide = n;

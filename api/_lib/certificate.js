@@ -59,6 +59,12 @@ tr.total td { background: #f7f4ea; font-weight: 600; }
 @media print { .paper { width: auto; min-height: 270mm; padding: 0; } }
 `;
 
+const fmtExtra = (x) => {
+  if (x.tipo === 'date') return esc(dataBR(x.valor));
+  if (x.tipo === 'number') { const n = Number(x.valor); return esc(Number.isFinite(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: 6 }) : x.valor); }
+  return esc(x.valor);
+};
+
 export function htmlCertificado(s, obras, cfg) {
   const emitido = s.status === 'emitido';
   const c = cfg || {};
@@ -66,6 +72,11 @@ export function htmlCertificado(s, obras, cfg) {
     <td><strong>${esc(o.titulo)}</strong><br>${esc(o.artista)}${o.ano ? ', ' + esc(o.ano) : ''}</td>
     <td>${esc(o.tecnica)}${o.dimensoes ? (o.tecnica ? '<br>' : '') + esc(o.dimensoes) : ''}</td>
     <td class="r">${brl(o.valor)}</td></tr>`).join('');
+
+  const extras = (Array.isArray(s.extras) ? s.extras : []).filter((x) => x && x.pdf && x.valor);
+  const blocoExtras = extras.length
+    ? `<h2>Informações adicionais</h2><dl>${extras.map((x) => `<dt>${esc(x.rotulo)}</dt><dd class="pre">${fmtExtra(x)}</dd>`).join('')}</dl>`
+    : '';
 
   const logo = img(c.logo, 'Logo', 'logo');
   const topo = `<div class="top">${logo || `<span class="marca">${esc(c.nome || 'Seguradora')}</span>`}
@@ -105,6 +116,8 @@ ${emitido ? '' : '<div class="wm"><span>PRÉVIA · NÃO EMITIDO</span></div>'}
     <dt>Finalidade</dt><dd>${esc(s.finalidade)}</dd>
     <dt>Local do risco</dt><dd>${esc(s.local_risco)}</dd>
   </dl>
+
+  ${blocoExtras}
 
   <h2>Obras seguradas</h2>
   <table>

@@ -91,6 +91,7 @@
 
         <p class="status-linha" id="det-msg" role="status" style="margin-bottom:10px"></p>
         <div class="dica" id="det-info" style="margin-bottom:12px"></div>
+        <div class="card" id="det-extras" hidden style="margin-bottom:14px"><h3 style="font-size:20px;margin-bottom:12px">Informações adicionais enviadas</h3><dl class="extras-lista" id="det-extras-lista"></dl></div>
         <div class="palco" id="palco"><div class="folha" id="folha"><iframe id="previa" title="Pré-visualização do certificado" sandbox="allow-same-origin"></iframe></div></div>
         <p class="dica espaco">Logo, dados da empresa, coberturas e assinatura vêm de “Configurações do modelo”. O PDF baixado é gerado a partir deste mesmo documento.</p>
       </div>
@@ -109,6 +110,13 @@
           <div class="campo full"><label for="c-cob">Coberturas e condições (texto fixo de todos os certificados)</label><textarea id="c-cob" maxlength="8000" style="min-height:170px"></textarea></div>
           <div class="campo full"><label for="c-rod">Rodapé</label><input id="c-rod" maxlength="400"></div>
         </div>
+      </div>
+      <div class="card">
+        <h3>Campos extras do formulário</h3>
+        <p class="dica" style="margin-bottom:14px">Crie campos novos para o formulário de solicitação do cliente (por exemplo “Nº do contrato” ou “Tipo de guarda”). Escolha o tipo, se é obrigatório e se o campo também aparece no PDF do certificado. Salve em “Salvar configurações” no fim da página.</p>
+        <div id="campos-lista"></div>
+        <div class="linha espaco"><button class="btn fantasma mini" type="button" id="add-campo">+ Adicionar campo</button><span class="dica" id="campos-aviso"></span></div>
+        <p class="dica espaco">Mudar ou apagar um campo não altera as solicitações já enviadas nem os certificados já emitidos.</p>
       </div>
       <div class="card">
         <h3>Logo</h3>

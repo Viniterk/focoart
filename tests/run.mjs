@@ -198,6 +198,79 @@ await t('gera PDF idêntico ao HTML (Chromium)', async () => {
   fs.writeFileSync('/tmp/cert-previa.pdf', pend.buf);
 });
 
+console.log('Campos extras do formulário');
+let camposDef;
+await t('seguradora cria campos extras (texto, número, data, lista); segurado não pode alterar', async () => {
+  const cfg = (await call(mods.config, { url: '/api/config', cookie: segCookie })).json.config;
+  const corpo = { ...cfg, campos: [
+    { rotulo: 'Nº do contrato', tipo: 'text', obrig: true, pdf: true },
+    { rotulo: 'Valor do frete', tipo: 'number', obrig: false, pdf: false },
+    { rotulo: 'Data da avaliação', tipo: 'date', obrig: false, pdf: true },
+    { rotulo: 'Tipo de guarda', tipo: 'select', obrig: false, pdf: true, opcoes: 'Reserva técnica, Exposição, Cofre' },
+    { rotulo: '<b>Nota interna</b>', tipo: 'textarea', obrig: false, pdf: false }] };
+  assert.equal((await call(mods.config, { method: 'PUT', url: '/api/config', cookie: a, body: corpo })).status, 403);
+  const r = await call(mods.config, { method: 'PUT', url: '/api/config', cookie: segCookie, body: corpo });
+  assert.equal(r.status, 200);
+  const g = (await call(mods.config, { url: '/api/config', cookie: segCookie })).json.config;
+  assert.equal(g.campos.length, 5); assert.match(g.campos[0].id, /^[a-z0-9]{3,16}$/);
+  assert.deepEqual(g.campos[3].opcoes, ['Reserva técnica', 'Exposição', 'Cofre']);
+  camposDef = g.campos;
+});
+await t('segurado lê só a lista de campos (sem dados da seguradora); sem login = 401', async () => {
+  const r = await call(mods.config, { url: '/api/config?publico=1', cookie: a });
+  assert.equal(r.status, 200); assert.deepEqual(Object.keys(r.json), ['campos']); assert.equal(r.json.campos.length, 5);
+  assert.equal((await call(mods.config, { url: '/api/config?publico=1' })).status, 401);
+});
+await t('config antiga (sem "campos") não apaga os campos existentes', async () => {
+  const cfg = (await call(mods.config, { url: '/api/config', cookie: segCookie })).json.config; delete cfg.campos;
+  assert.equal((await call(mods.config, { method: 'PUT', url: '/api/config', cookie: segCookie, body: cfg })).status, 200);
+  assert.equal((await call(mods.config, { url: '/api/config?publico=1', cookie: a })).json.campos.length, 5);
+});
+await t('validação dos campos: rótulo, lista com 2+ opções, limite de 20', async () => {
+  const cfg = (await call(mods.config, { url: '/api/config', cookie: segCookie })).json.config;
+  const ruim = await call(mods.config, { method: 'PUT', url: '/api/config', cookie: segCookie, body: { ...cfg, campos: [{ rotulo: '', tipo: 'text' }, { rotulo: 'X', tipo: 'select', opcoes: 'só uma' }] } });
+  assert.equal(ruim.status, 400); assert.ok(ruim.json.erros.campo_0 && ruim.json.erros.campo_1);
+  const muitos = await call(mods.config, { method: 'PUT', url: '/api/config', cookie: segCookie, body: { ...cfg, campos: Array.from({ length: 21 }, (_, i) => ({ rotulo: 'C' + i, tipo: 'text' })) } });
+  assert.equal(muitos.status, 400); assert.ok(muitos.json.erros.campos);
+});
+let idX, protoX;
+await t('envio exige obrigatório extra e valida tipos/lista', async () => {
+  const [c1, c2, c3, c4] = camposDef;
+  const semObrig = await call(mods.requests, { method: 'POST', url: '/api/requests', cookie: a, body: solicitacaoValida({ extras: {} }) });
+  assert.equal(semObrig.status, 400); assert.ok(semObrig.json.erros['extra_' + c1.id]);
+  const ruins = await call(mods.requests, { method: 'POST', url: '/api/requests', cookie: a, body: solicitacaoValida({ extras: { [c1.id]: 'OK', [c2.id]: 'abc', [c3.id]: '2026-02-31', [c4.id]: 'Outra coisa' } }) });
+  assert.equal(ruins.status, 400);
+  for (const c of [c2, c3, c4]) assert.ok(ruins.json.erros['extra_' + c.id], 'faltou erro ' + c.rotulo);
+});
+await t('envio com extras grava, ignora ids desconhecidos e devolve ao dono', async () => {
+  const [c1, c2, c3, c4, c5] = camposDef;
+  const r = await call(mods.requests, { method: 'POST', url: '/api/requests', cookie: a,
+    body: solicitacaoValida({ extras: { [c1.id]: ' CT-2026/77 ', [c2.id]: '1.500,50', [c3.id]: '2026-03-15', [c4.id]: 'Cofre', [c5.id]: 'linha1\nlinha2', inventado: 'x' } }) });
+  assert.equal(r.status, 201); idX = r.json.id; protoX = r.json.protocolo;
+  const d = (await call(mods.requests, { url: `/api/requests?id=${idX}`, cookie: a })).json.solicitacao;
+  assert.equal(d.extras.length, 5); assert.equal(d.extras[0].valor, 'CT-2026/77'); assert.equal(d.extras[1].valor, '1500.5');
+  assert.ok(!d.extras.some((x) => x.id === 'inventado'));
+  assert.equal((await call(mods.requests, { url: `/api/requests?id=${idX}`, cookie: b })).status, 404);
+});
+await t('PDF/certificado mostra só os extras marcados "sai no PDF", com escape; rótulo antigo fica congelado', async () => {
+  const emitir = await call(mods.requests, { method: 'POST', url: `/api/requests?id=${idX}&action=emitir`, cookie: segCookie, body: {} });
+  assert.equal(emitir.status, 200);
+  // Renomear o campo depois NÃO altera o que já foi emitido.
+  const cfg = (await call(mods.config, { url: '/api/config', cookie: segCookie })).json.config;
+  cfg.campos[0].rotulo = 'Rótulo NOVO';
+  await call(mods.config, { method: 'PUT', url: '/api/config', cookie: segCookie, body: cfg });
+  const h = (await call(mods.certificate, { url: `/api/certificate?id=${idX}`, cookie: segCookie })).text
+    || (await call(mods.certificate, { url: `/api/certificate?id=${idX}`, cookie: segCookie })).text;
+  assert.ok(h, 'sem HTML do certificado');
+  assert.ok(h.includes('Informações adicionais') && h.includes('Nº do contrato') && h.includes('CT-2026/77'));
+  assert.ok(h.includes('15/03/2026') && h.includes('Cofre'));
+  assert.ok(!h.includes('1.500,5') && !h.includes('Valor do frete') && !h.includes('linha1') && !h.includes('Rótulo NOVO'));
+});
+await t('solicitação antiga (sem extras) continua abrindo e a coluna é criada sozinha', async () => {
+  const d = (await call(mods.requests, { url: `/api/requests?id=${idA}`, cookie: a })).json.solicitacao;
+  assert.deepEqual(d.extras, []);
+});
+
 console.log('Importação com IA');
 await t('exige login e rejeita formato/arquivo inválidos', async () => {
   assert.equal((await call(mods.import, { method: 'POST', url: '/api/import', raw: Buffer.from('x'), headers: { 'x-filename': 'a.csv' } })).status, 401);

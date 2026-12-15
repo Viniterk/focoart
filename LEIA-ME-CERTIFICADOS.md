@@ -106,3 +106,12 @@ npm test          # 22 verificações da API (banco em memória)
 - É uma conta e uma sessão só: entrou em um lugar, está logado em todos. "Sair" no menu do ícone desloga de tudo.
 - O "Portal do Cliente" da home agora é real (mostra o nome e as solicitações de certificado do usuário logado).
 - Nenhuma variável de ambiente nova.
+
+## Campos extras do formulário (atualização)
+
+- Em **Área da seguradora → Configurações do modelo → Campos extras do formulário** a seguradora cria campos novos (texto curto, texto longo, número, data ou lista de opções), marca se é obrigatório e se aparece no PDF, e reordena com ↑ ↓. Vale clicar em "Salvar configurações" no fim da página.
+- Os campos aparecem no formulário do cliente em "Informações adicionais". A seguradora vê tudo no detalhe da solicitação; só vai para o PDF o que estiver marcado "Aparece no PDF".
+- Mudar ou apagar um campo depois não altera solicitações já enviadas nem certificados emitidos (o nome do campo fica "congelado" em cada solicitação).
+- Limite: 20 campos. Nenhuma variável de ambiente nova.
+- Banco de dados: a coluna nova (`extras`) é criada sozinha na primeira solicitação depois do deploy. Se preferir fazer à mão, no SQL Editor do Neon:
+  `alter table solicitacoes add column if not exists extras jsonb not null default '[]'::jsonb;`

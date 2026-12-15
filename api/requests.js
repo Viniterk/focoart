@@ -3,6 +3,7 @@ import { q } from './_lib/db.js';
 import { handler, send, metodo, query, jsonBody, mesmaOrigem, HttpError, UUID_RE } from './_lib/http.js';
 import { exigeUsuario } from './_lib/auth.js';
 import { validaSolicitacao } from './_lib/validate.js';
+import { garanteMigracoes } from './_lib/migra.js';
 import { carregaConfig, prontoParaEmitir } from './_lib/config.js';
 import { carregaSolicitacao } from './_lib/solicitacoes.js';
 import { enviaEmail, emailConfirmacao, emailAvisoSeguradora, emailDecisao } from './_lib/mail.js';
@@ -87,7 +88,8 @@ export default handler(async (req, res) => {
   }
 
   /* ---------- Nova solicitação ---------- */
-  const v = validaSolicitacao(jsonBody(req));
+  await garanteMigracoes();
+  const v = validaSolicitacao(jsonBody(req), (await carregaConfig()).campos);
   if (!v.ok) throw new HttpError(400, 'Confira os campos destacados.', { erros: v.erros });
   const d = v.dados;
   const idNovo = crypto.randomUUID();
@@ -98,8 +100,8 @@ export default handler(async (req, res) => {
       await q(
         `with s as (
            insert into solicitacoes (id, protocolo, user_id, segurado_nome, segurado_doc, segurado_endereco, segurado_email,
-             segurado_tel, apolice, finalidade, vigencia_inicio, vigencia_fim, local_risco, beneficiario, observacoes, valor_total)
-           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning id
+             segurado_tel, apolice, finalidade, vigencia_inicio, vigencia_fim, local_risco, beneficiario, observacoes, valor_total, extras)
+           values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$18::jsonb) returning id
          ), o as (
            insert into obras (solicitacao_id, ordem, titulo, artista, ano, tecnica, dimensoes, valor)
            select (select id from s), t.ord, t.o->>'titulo', t.o->>'artista', coalesce(t.o->>'ano',''),
@@ -109,7 +111,7 @@ export default handler(async (req, res) => {
          select id from s`,
         [idNovo, p, u.id, d.segurado_nome, d.segurado_doc, d.segurado_endereco, d.segurado_email, d.segurado_tel,
           d.apolice, d.finalidade, d.vigencia_inicio, d.vigencia_fim, d.local_risco, d.beneficiario, d.observacoes,
-          d.valor_total, JSON.stringify(v.obras)]);
+          d.valor_total, JSON.stringify(v.obras), JSON.stringify(v.extras)]);
       protocolo = p;
     } catch (e) {
       if (!(e && e.code === '23505')) throw e; // só repete se for colisão do protocolo

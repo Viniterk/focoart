@@ -71,6 +71,27 @@ function iniciaApp(u) {
   $('#add-obra').addEventListener('click', () => addObra());
   addObra();
 
+  /* ----- Campos extras definidos pela seguradora ----- */
+  async function carregaExtras() {
+    let campos = [];
+    try { campos = (await api('/api/config?publico=1')).campos || []; } catch { /* o formulário continua funcionando sem os extras */ }
+    $('#extras-card').hidden = !campos.length;
+    $('#extras').replaceChildren(...campos.map((c) => {
+      const id = 'x-' + c.id;
+      const base = { id, 'data-extra': c.id, required: c.obrig };
+      let ctl;
+      if (c.tipo === 'textarea') ctl = h('textarea', { ...base, maxlength: 2000 });
+      else if (c.tipo === 'select') ctl = h('select', base, h('option', { value: '' }, 'Selecione…'), (c.opcoes || []).map((o) => h('option', { value: o }, o)));
+      else if (c.tipo === 'date') ctl = h('input', { ...base, type: 'date' });
+      else if (c.tipo === 'number') ctl = h('input', { ...base, type: 'text', inputmode: 'decimal', maxlength: 40 });
+      else ctl = h('input', { ...base, maxlength: 200 });
+      return h('div', { class: 'campo' + (c.tipo === 'textarea' ? ' full' : ''), 'data-campo': 'extra_' + c.id },
+        h('label', { for: id }, c.rotulo, c.obrig ? h('span', { class: 'obrig' }, ' *') : null), ctl);
+    }));
+  }
+  carregaExtras();
+  const lerExtras = () => Object.fromEntries($$('[data-extra]').map((el) => [el.dataset.extra, el.value.trim()]));
+
   function limpaForm() {
     $('#f').reset(); $('#obras').innerHTML = ''; addObra();
     $$('.auto').forEach((x) => x.classList.remove('auto'));
@@ -95,7 +116,7 @@ function iniciaApp(u) {
     const f = Object.fromEntries(new FormData($('#f')));
     const btn = $('#enviar'); btn.disabled = true; mostraStatus($('#msg'), 'Enviando…');
     try {
-      const r = await api('/api/requests', { method: 'POST', json: { ...f, obras: lerObras() } });
+      const r = await api('/api/requests', { method: 'POST', json: { ...f, obras: lerObras(), extras: lerExtras() } });
       $('#proto').textContent = r.protocolo;
       $('#conf-email').textContent = `Enviamos uma confirmação para ${f.email}, caso o serviço de e-mail esteja ativo. Você também acompanha por aqui, em "Minhas solicitações".`;
       $('#bloco-form').hidden = true; $('#confirmacao').hidden = false; mostraStatus($('#msg'), ''); window.scrollTo(0, 0);

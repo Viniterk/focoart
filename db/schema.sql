@@ -35,8 +35,12 @@ create table if not exists solicitacoes (
   recusado_em timestamptz,
   recusa_motivo text not null default '',
   config_emissao jsonb,
+  extras jsonb not null default '[]'::jsonb,
   check (vigencia_fim > vigencia_inicio)
 );
+
+-- Bancos criados antes dos campos extras: esta linha acrescenta a coluna nova.
+alter table solicitacoes add column if not exists extras jsonb not null default '[]'::jsonb;
 
 create index if not exists solicitacoes_user_idx on solicitacoes (user_id, criado_em desc);
 

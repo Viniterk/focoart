@@ -16,9 +16,15 @@ function iniciaLogin() {
   });
 }
 
+const fmtExtra = (x) => {
+  if (x.tipo === 'date') return x.valor.split('-').reverse().join('/');
+  if (x.tipo === 'number') { const n = Number(x.valor); return Number.isFinite(n) ? n.toLocaleString('pt-BR', { maximumFractionDigits: 6 }) : x.valor; }
+  return x.valor;
+};
+
 function iniciaApp() {
   $('#v-app').hidden = false;
-  let cfg = {}, pronto = false, atual = null, sigDesenhada = false, sigDados = '', logoDados = '';
+  let cfg = {}, campos = [], pronto = false, atual = null, sigDesenhada = false, sigDados = '', logoDados = '';
 
   const aba = (n) => {
     $$('[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === n));
@@ -35,7 +41,43 @@ function iniciaApp() {
     $('#c-nome').value = cfg.nome; $('#c-reg').value = cfg.reg; $('#c-end').value = cfg.end;
     $('#c-signome').value = cfg.sigNome; $('#c-sigcargo').value = cfg.sigCargo; $('#c-cob').value = cfg.cob; $('#c-rod').value = cfg.rod;
     logoDados = cfg.logo || ''; sigDados = cfg.assinatura || ''; mostraImagens();
+    campos = (cfg.campos || []).map((c) => ({ ...c, opcoes: (c.opcoes || []).join(', ') })); desenhaCampos();
   }
+
+  /* ---------- Campos extras do formulário ---------- */
+  const TIPOS = [['text', 'Texto curto'], ['textarea', 'Texto longo'], ['number', 'Número'], ['date', 'Data'], ['select', 'Lista de opções']];
+  const MAX_CAMPOS = 20;
+  function desenhaCampos() {
+    const box = $('#campos-lista');
+    $('#add-campo').disabled = campos.length >= MAX_CAMPOS;
+    $('#campos-aviso').textContent = campos.length >= MAX_CAMPOS ? `Limite de ${MAX_CAMPOS} campos.` : '';
+    if (!campos.length) { box.replaceChildren(h('p', { class: 'dica' }, 'Nenhum campo extra ainda. O formulário do cliente usa só os campos padrão.')); return; }
+    box.replaceChildren(...campos.map((c, i) => {
+      const mover = (d) => { const j = i + d; if (j < 0 || j >= campos.length) return; [campos[i], campos[j]] = [campos[j], campos[i]]; desenhaCampos(); };
+      const marca = (rotulo, chave) => h('label', { class: 'marca' },
+        h('input', { type: 'checkbox', checked: c[chave] === true, onchange: (e) => { c[chave] = e.target.checked; } }), rotulo);
+      return h('div', { class: 'cx' },
+        h('div', { class: 'cab' }, h('span', { class: 'num' }, `Campo ${i + 1}`),
+          h('div', { class: 'acoes' },
+            h('button', { type: 'button', class: 'btn fantasma mini icone', 'aria-label': 'Subir campo', disabled: i === 0, onclick: () => mover(-1) }, '↑'),
+            h('button', { type: 'button', class: 'btn fantasma mini icone', 'aria-label': 'Descer campo', disabled: i === campos.length - 1, onclick: () => mover(1) }, '↓'),
+            h('button', { type: 'button', class: 'btn perigo mini', onclick: () => { campos.splice(i, 1); desenhaCampos(); } }, 'Remover'))),
+        h('div', { class: 'grid' },
+          h('div', { class: 'campo' }, h('label', {}, 'Nome do campo'),
+            h('input', { maxlength: 80, value: c.rotulo || '', placeholder: 'Ex.: Nº do contrato', oninput: (e) => { c.rotulo = e.target.value; } })),
+          h('div', { class: 'campo' }, h('label', {}, 'Tipo'),
+            h('select', { onchange: (e) => { c.tipo = e.target.value; desenhaCampos(); } },
+              TIPOS.map(([v, t]) => h('option', { value: v, selected: c.tipo === v }, t))))),
+        c.tipo === 'select' ? h('div', { class: 'campo opcoes' }, h('label', {}, 'Opções da lista (separe por vírgula)'),
+          h('input', { maxlength: 600, value: c.opcoes || '', placeholder: 'Ex.: Reserva técnica, Exposição, Cofre', oninput: (e) => { c.opcoes = e.target.value; } })) : null,
+        h('div', { class: 'marcas' }, marca('Obrigatório para o cliente', 'obrig'), marca('Aparece no PDF do certificado', 'pdf')));
+    }));
+  }
+  $('#add-campo').addEventListener('click', () => {
+    if (campos.length >= MAX_CAMPOS) return;
+    campos.push({ rotulo: '', tipo: 'text', obrig: false, pdf: true, opcoes: '' }); desenhaCampos();
+    const ult = $$('#campos-lista .cx').at(-1); ult?.querySelector('input')?.focus();
+  });
   function mostraImagens() {
     const l = $('#logo-prev'); l.hidden = !logoDados; if (logoDados) l.src = logoDados;
     const s = $('#sig-prev'); s.hidden = !sigDados; if (sigDados) s.src = sigDados; $('#sig-vazia').hidden = !!sigDados;
@@ -65,7 +107,8 @@ function iniciaApp() {
     const btn = $('#salvar-cfg'); btn.disabled = true; mostraStatus($('#cfg-msg'), 'Salvando…');
     if (sigDesenhada) sigDados = cv.toDataURL('image/png');
     const corpo = { nome: $('#c-nome').value, reg: $('#c-reg').value, end: $('#c-end').value, sigNome: $('#c-signome').value, sigCargo: $('#c-sigcargo').value,
-      cob: $('#c-cob').value, rod: $('#c-rod').value, logo: logoDados, assinatura: sigDados };
+      cob: $('#c-cob').value, rod: $('#c-rod').value, logo: logoDados, assinatura: sigDados,
+      campos: campos.map((c) => ({ id: c.id, rotulo: c.rotulo, tipo: c.tipo, obrig: c.obrig === true, pdf: c.pdf === true, opcoes: c.tipo === 'select' ? c.opcoes : '' })) };
     try {
       const r = await api('/api/config', { method: 'PUT', json: corpo });
       sigDesenhada = false; limpaCanvas(); await carregaConfig();
@@ -120,6 +163,10 @@ function iniciaApp() {
     if (s.status === 'emitido') info.textContent = `Emitido em ${dataHoraBR(s.emitido_em)} por ${s.emitido_por_nome}. Conteúdo travado.`;
     else if (s.status === 'recusado') info.textContent = `Recusado em ${dataHoraBR(s.recusado_em)}.${s.recusa_motivo ? ' Motivo: ' + s.recusa_motivo : ''}`;
     else info.textContent = `Protocolo ${s.protocolo} · enviado por ${s.segurado_nome} (${s.segurado_email}${s.segurado_tel ? ', ' + s.segurado_tel : ''}). Confira o certificado abaixo.`;
+    const ex = (s.extras || []).filter((x) => x && x.valor);
+    $('#det-extras').hidden = !ex.length;
+    $('#det-extras-lista').replaceChildren(...ex.flatMap((x) => [h('dt', {}, x.rotulo),
+      h('dd', {}, fmtExtra(x), h('span', { class: 'sub' }, x.pdf ? 'Aparece no PDF' : 'Só interno (não vai para o PDF)'))]));
     $('#previa').dataset.alt = '';
     $('#previa').src = `/api/certificate?id=${encodeURIComponent(s.id)}&t=${Date.now()}`;
   }

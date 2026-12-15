@@ -1,4 +1,5 @@
 // Validação e normalização de dados. TODA entrada passa por aqui no servidor.
+import crypto from 'node:crypto';
 
 export const FINALIDADES = ['Acervo / guarda', 'Exposição', 'Transporte', 'Empréstimo', 'Financiamento / garantia', 'Outra'];
 
@@ -36,7 +37,7 @@ export function numeroBR(v) {
 
 const arred = (n) => Math.round(n * 100) / 100;
 
-export function validaSolicitacao(b) {
+export function validaSolicitacao(b, campos = []) {
   const erros = {};
   const d = {
     segurado_nome: txt(b.segurado, 200),
@@ -81,7 +82,69 @@ export function validaSolicitacao(b) {
   });
   d.valor_total = arred(obras.reduce((a, o) => a + (Number.isFinite(o.valor) ? o.valor : 0), 0));
   if (d.valor_total > 1e13) erros.obras = 'Valor total acima do permitido.';
-  return { erros, ok: Object.keys(erros).length === 0, dados: d, obras };
+  const ex = validaExtras(campos, b.extras);
+  Object.assign(erros, ex.erros);
+  return { erros, ok: Object.keys(erros).length === 0, dados: d, obras, extras: ex.extras };
+}
+
+/* ---------- Campos extras do formulário (definidos manualmente pela seguradora) ---------- */
+export const TIPOS_CAMPO = ['text', 'textarea', 'number', 'date', 'select'];
+export const MAX_CAMPOS = 20;
+const ID_CAMPO_RE = /^[a-z0-9]{3,16}$/;
+
+// Valida a lista de campos definida em "Configurações do modelo".
+export function validaCampos(entrada) {
+  const erros = {};
+  if (entrada === undefined || entrada === null) return { erros, ok: true, campos: [] };
+  if (!Array.isArray(entrada)) return { erros: { campos: 'Lista de campos inválida.' }, ok: false, campos: [] };
+  if (entrada.length > MAX_CAMPOS) erros.campos = `No máximo ${MAX_CAMPOS} campos extras.`;
+  const usados = new Set();
+  const campos = [];
+  entrada.slice(0, MAX_CAMPOS).forEach((c, i) => {
+    c = c && typeof c === 'object' ? c : {};
+    let id = typeof c.id === 'string' && ID_CAMPO_RE.test(c.id) && !usados.has(c.id) ? c.id : '';
+    while (!id || usados.has(id)) id = crypto.randomBytes(4).toString('hex');
+    usados.add(id);
+    const rotulo = txt(c.rotulo, 80);
+    const tipo = TIPOS_CAMPO.includes(c.tipo) ? c.tipo : 'text';
+    let opcoes = [];
+    if (tipo === 'select') {
+      const bruto = Array.isArray(c.opcoes) ? c.opcoes : String(c.opcoes || '').split(/[\n,;]/);
+      opcoes = [...new Set(bruto.map((o) => txt(o, 60)).filter(Boolean))].slice(0, 30);
+      if (opcoes.length < 2) erros[`campo_${i}`] = `Campo ${i + 1}: informe pelo menos 2 opções para a lista.`;
+    }
+    if (!rotulo) erros[`campo_${i}`] = `Campo ${i + 1}: informe o nome do campo.`;
+    campos.push({ id, rotulo, tipo, obrig: c.obrig === true, pdf: c.pdf === true, opcoes });
+  });
+  return { erros, ok: Object.keys(erros).length === 0, campos };
+}
+
+// Valida os valores enviados pelo segurado para os campos extras.
+// Devolve a lista já com rótulo/tipo "congelados" (mudar o campo depois não altera solicitações antigas).
+export function validaExtras(campos, entrada) {
+  const erros = {};
+  const e = entrada && typeof entrada === 'object' && !Array.isArray(entrada) ? entrada : {};
+  const extras = [];
+  for (const c of Array.isArray(campos) ? campos : []) {
+    const k = `extra_${c.id}`;
+    const raw = e[c.id];
+    let v = '';
+    if (c.tipo === 'number') {
+      const t = txt(raw, 40);
+      if (t) { const n = numeroBR(t); if (!Number.isFinite(n) || Math.abs(n) > 1e15) erros[k] = 'Informe um número válido.'; else v = String(n); }
+    } else if (c.tipo === 'date') {
+      const t = txt(raw, 10);
+      if (t) { if (dataValida(t)) v = t; else erros[k] = 'Informe uma data válida.'; }
+    } else if (c.tipo === 'select') {
+      const t = txt(raw, 60);
+      if (t) { if ((c.opcoes || []).includes(t)) v = t; else erros[k] = 'Escolha uma das opções da lista.'; }
+    } else {
+      v = txt(raw, c.tipo === 'textarea' ? 2000 : 200);
+    }
+    if (!v && !erros[k] && c.obrig) erros[k] = 'Preencha este campo.';
+    if (v) extras.push({ id: c.id, rotulo: c.rotulo, tipo: c.tipo, valor: v, pdf: c.pdf === true });
+  }
+  return { erros, extras };
 }
 
 /* ---------- Configurações do modelo da seguradora ---------- */
@@ -101,6 +164,9 @@ export function validaConfig(b) {
     cob: txt(b.cob, 8000), rod: txt(b.rod, 400),
     logo: typeof b.logo === 'string' ? b.logo : '', assinatura: typeof b.assinatura === 'string' ? b.assinatura : ''
   };
+  const vc = validaCampos(b.campos);
+  Object.assign(erros, vc.erros);
+  c.campos = vc.campos;
   if (!imagemValida(c.logo)) erros.logo = 'Logo inválida (use PNG, JPG ou WEBP de até ~300 KB).';
   if (!imagemValida(c.assinatura)) erros.assinatura = 'Assinatura inválida (use PNG, JPG ou WEBP de até ~300 KB).';
   return { erros, ok: Object.keys(erros).length === 0, config: c };

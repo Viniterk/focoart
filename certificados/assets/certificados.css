@@ -133,3 +133,19 @@ input.auto, select.auto, textarea.auto { border-color: var(--gold); box-shadow: 
 /* ===== Configurações ===== */
 canvas.assinar { background: #fff; border: .5px solid var(--border-hi); touch-action: none; width: 100%; max-width: 440px; height: 130px; display: block; cursor: crosshair; }
 .previa-img { max-height: 70px; max-width: 220px; background: #fff; padding: 6px; border: .5px solid var(--border); display: block; }
+
+/* ----- Campos extras ----- */
+.cx { border: .5px solid var(--border); padding: 16px; margin-bottom: 12px; background: rgba(255,255,255,.02); }
+.cx .cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.cx .cab .num { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold-dim); }
+.cx .acoes { display: flex; gap: 8px; }
+.cx .opcoes { margin-top: 14px; }
+.cx .marcas { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 14px; }
+.cx .marca { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; color: var(--text-muted); cursor: pointer; letter-spacing: 0; text-transform: none; }
+.cx input[type=checkbox] { width: 16px; height: 16px; padding: 0; -webkit-appearance: auto; appearance: auto; accent-color: #C9A84C; flex: none; }
+.btn.mini.icone { padding: 8px 12px; }
+.extras-lista { display: grid; grid-template-columns: minmax(120px, 220px) 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+.extras-lista dt { color: var(--text-faint); }
+.extras-lista dd { margin: 0; color: var(--text); overflow-wrap: anywhere; white-space: pre-line; }
+.extras-lista .sub { display: block; font-size: 11px; color: var(--gold-dim); margin-top: 2px; }
+@media (max-width: 640px) { .extras-lista { grid-template-columns: 1fr; gap: 2px; } .extras-lista dd { margin-bottom: 10px; } }

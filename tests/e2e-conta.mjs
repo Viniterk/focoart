@@ -12,6 +12,12 @@ const browser = await puppeteer.launch({ args: chromium.args, executablePath: aw
 const erros = [];
 const nova = async (w = 1280, h = 900) => {
   const ctx = await browser.createBrowserContext(); const p = await ctx.newPage(); await p.setViewport({ width: w, height: h });
+  // Fontes/CDNs externos são cortados no teste: evita lentidão aleatória quando a rede de teste bloqueia esses hosts.
+  await p.setRequestInterception(true);
+  p.on('request', (r) => (/fonts\.(googleapis|gstatic)\.com|cdn\.jsdelivr\.net/.test(r.url()) ? r.abort() : r.continue()));
+  // Páginas em segundo plano têm requestAnimationFrame pausado, o que faz os waitForSelector do Puppeteer atrasarem: sempre traz a página para a frente.
+  const goto0 = p.goto.bind(p); p.goto = async (...a) => { await p.bringToFront(); return goto0(...a); };
+  await p.bringToFront();
   p.on('pageerror', (e) => erros.push('pageerror: ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/fonts\.g|Failed to load resource/.test(m.text())) erros.push('console: ' + m.text()); });
   return p;
