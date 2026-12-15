@@ -40,6 +40,7 @@ function iniciaApp(u) {
   $$('[data-aba]').forEach((b) => b.addEventListener('click', () => aba(b.dataset.aba)));
   $('#ver-minhas').addEventListener('click', () => aba('minhas'));
   $('#atualizar').addEventListener('click', carregaLista);
+  if (location.hash === '#minhas') aba('minhas');
   $('#nova-outra').addEventListener('click', () => { limpaForm(); $('#confirmacao').hidden = true; $('#bloco-form').hidden = false; window.scrollTo(0, 0); });
 
   // Pré-preenche com os dados da conta (o segurado pode trocar).

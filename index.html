@@ -153,6 +153,11 @@ nav {
   background: var(--gold); color: #04060A; border: none;
 }
 .btn-nav-gold:hover { background: var(--gold-light); }
+@media (max-width: 480px) {
+  .nav-extra { display: none; }
+  .nav-right { gap: 8px; }
+  .btn-nav { padding: 8px 14px; white-space: nowrap; }
+}
 
 /* ===== HERO ===== */
 .hero {
@@ -596,6 +601,7 @@ footer {
   color: var(--gold); vertical-align: middle; margin-left: 10px; cursor: pointer;
 }
 </style>
+<link rel="stylesheet" href="/conta/conta.css">
 </head>
 <body>
 
@@ -616,7 +622,8 @@ footer {
     <li><a href="/certificados/">Certificados</a></li>
   </ul>
   <div class="nav-right">
-    <a href="#contato" class="btn-nav btn-nav-gold">Solicitar Cotação</a>
+    <span id="conta-slot"></span>
+    <a href="#contato" class="btn-nav btn-nav-gold"><span class="nav-extra">Solicitar </span>Cotação</a>
   </div>
 </nav>
 
@@ -1252,124 +1259,11 @@ footer {
     <div class="section-header center reveal">
       <span class="eyebrow">Área do Segurado</span>
       <h2 class="h2">Portal <em>exclusivo</em> para clientes</h2>
-      <p class="lead center">Acesse suas apólices, documentos, histórico de sinistros e muito mais com segurança e privacidade.</p>
+      <p class="lead center">Solicite certificados de seguro e acompanhe suas solicitações em um só lugar, com segurança e privacidade.</p>
     </div>
 
-    <div style="max-width:500px;margin:44px auto 0;" class="reveal">
-      <div class="portal-wrap">
-        <!-- Estado: LOGIN -->
-        <div id="portal-login">
-          <p class="portal-title">Acesso ao Portal</p>
-          <p class="portal-sub">Entre com suas credenciais para visualizar suas apólices e documentos de forma segura.</p>
-
-          <div class="portal-tabs">
-            <button class="ptab active" onclick="portalTab('cliente',this)">Cliente</button>
-            <button class="ptab" onclick="portalTab('parceiro',this)">Parceiro</button>
-            <button class="ptab" onclick="portalTab('admin',this)">Administrador</button>
-          </div>
-
-          <div class="portal-form-panel active" id="ptab-cliente">
-            <div class="form-group">
-              <label>CPF / CNPJ</label>
-              <input type="text" placeholder="000.000.000-00" id="p-cpf">
-            </div>
-            <div class="form-group">
-              <label>Senha</label>
-              <input type="password" placeholder="••••••••" id="p-pass">
-            </div>
-            <button class="btn-portal" onclick="doLogin()">Acessar Minha Área</button>
-            <p class="portal-note"><a href="#contato" style="color:var(--gold-dim);text-decoration:none;">Esqueci minha senha</a> · <a href="#contato" style="color:var(--gold-dim);text-decoration:none;">Primeiro acesso</a></p>
-          </div>
-
-          <div class="portal-form-panel" id="ptab-parceiro">
-            <div class="form-group">
-              <label>E-mail de Parceiro</label>
-              <input type="email" placeholder="parceiro@empresa.com">
-            </div>
-            <div class="form-group">
-              <label>Código de Parceiro</label>
-              <input type="text" placeholder="FA-XXXXX">
-            </div>
-            <div class="form-group">
-              <label>Senha</label>
-              <input type="password" placeholder="••••••••">
-            </div>
-            <button class="btn-portal" onclick="doLogin()">Acessar Portal Parceiro</button>
-          </div>
-
-          <div class="portal-form-panel" id="ptab-admin">
-            <div class="form-group">
-              <label>Login Administrativo</label>
-              <input type="email" placeholder="admin@focoartseguros.com.br">
-            </div>
-            <div class="form-group">
-              <label>Senha</label>
-              <input type="password" placeholder="••••••••">
-            </div>
-            <div class="form-group">
-              <label>Código 2FA</label>
-              <input type="text" placeholder="000000">
-            </div>
-            <button class="btn-portal" onclick="doLogin()">Acessar Painel Admin</button>
-          </div>
-        </div>
-
-        <!-- Estado: DASHBOARD (demo) -->
-        <div class="dashboard-mock" id="portal-dashboard">
-          <div class="dash-header">
-            <span class="dash-greeting">Olá, <em style="color:var(--gold);font-style:italic;">Carlos Menezes</em></span>
-            <button class="dash-logout" onclick="doLogout()">Sair →</button>
-          </div>
-          <div style="height:0.5px;background:var(--border);"></div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--border);border:0.5px solid var(--border);">
-            <div style="background:var(--glass);padding:18px 16px;">
-              <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);margin-bottom:4px;">Apólices Ativas</div>
-              <div style="font-family:var(--serif);font-size:28px;color:var(--gold);">3</div>
-            </div>
-            <div style="background:var(--glass);padding:18px 16px;">
-              <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-faint);margin-bottom:4px;">Próx. Vencimento</div>
-              <div style="font-family:var(--serif);font-size:18px;color:var(--text);">12 Set 2025</div>
-            </div>
-          </div>
-
-          <p style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold-dim);">Suas Apólices</p>
-
-          <div class="policy-card">
-            <div class="policy-num">Apólice #FA-2024-0047</div>
-            <div class="policy-name">Coleção de Arte — Residência</div>
-            <div class="policy-meta">Vigência: Jan 2025 – Jan 2026 · Valor segurado: R$ 2.400.000</div>
-            <span class="policy-status">● Ativa</span>
-          </div>
-
-          <div class="policy-card">
-            <div class="policy-num">Apólice #FA-2024-0089</div>
-            <div class="policy-name">Joias &amp; Relógios de Coleção</div>
-            <div class="policy-meta">Vigência: Mar 2025 – Mar 2026 · Valor segurado: R$ 680.000</div>
-            <span class="policy-status">● Ativa</span>
-          </div>
-
-          <div class="policy-card">
-            <div class="policy-num">Apólice #FA-2025-0012</div>
-            <div class="policy-name">Automóvel Ferrari 355 Berlinetta</div>
-            <div class="policy-meta">Vigência: Set 2025 – Set 2026 · Valor acordado: R$ 990.000</div>
-            <span class="policy-status">● Ativa</span>
-          </div>
-
-          <div style="display:flex;gap:10px;flex-wrap:wrap;">
-            <button style="flex:1;padding:11px;background:var(--surface);border:0.5px solid var(--border);color:var(--text-muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;font-family:var(--sans);" onmouseover="this.style.borderColor='var(--gold-dim)';this.style.color='var(--gold)';" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-muted)';">
-              Documentos
-            </button>
-            <button style="flex:1;padding:11px;background:var(--surface);border:0.5px solid var(--border);color:var(--text-muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;font-family:var(--sans);" onmouseover="this.style.borderColor='var(--gold-dim)';this.style.color='var(--gold)';" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-muted)';">
-              Sinistros
-            </button>
-            <button style="flex:1;padding:11px;background:var(--surface);border:0.5px solid var(--border);color:var(--text-muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;font-family:var(--sans);" onmouseover="this.style.borderColor='var(--gold-dim)';this.style.color='var(--gold)';" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--text-muted)';">
-              Contato
-            </button>
-          </div>
-          <p style="font-size:11px;color:var(--text-faint);text-align:center;">Para acesso real ao portal, entre em contato com seu consultor para ativação.</p>
-        </div>
-      </div>
+    <div class="fa-portal reveal" id="portal-conta">
+      <div class="fa-portal-card"><p class="sub" style="color:var(--text-muted);font-size:13px;">Carregando…</p></div>
     </div>
   </div>
 </section>
@@ -1677,23 +1571,6 @@ function submitQuote(e) {
   }, 5000);
 }
 
-// ═══════════════ PORTAL ═══════════════
-function portalTab(tab, btn) {
-  document.querySelectorAll('.ptab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.portal-form-panel').forEach(p => p.classList.remove('active'));
-  btn.classList.add('active');
-  document.getElementById('ptab-' + tab).classList.add('active');
-}
-function doLogin() {
-  // Demo only — shows mock dashboard
-  document.getElementById('portal-login').style.display = 'none';
-  document.getElementById('portal-dashboard').classList.add('visible');
-}
-function doLogout() {
-  document.getElementById('portal-login').style.display = '';
-  document.getElementById('portal-dashboard').classList.remove('visible');
-}
-
 // ═══════════════ SCROLL REVEAL ═══════════════
 const revEls = document.querySelectorAll('.reveal');
 const revObs = new IntersectionObserver(entries => {
@@ -1775,5 +1652,6 @@ document.addEventListener('keydown', e => {
     --chat--font-family: 'Inter', system-ui, sans-serif;
   }
 </style>
+<script type="module" src="/conta/conta.js"></script>
 </body>
 </html>

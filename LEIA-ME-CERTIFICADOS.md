@@ -28,7 +28,7 @@ Em **Settings → Environment Variables** do projeto focoart, crie (marque Produ
 |---|---|---|
 | `DATABASE_URL` | criada pela Vercel ao conectar o Neon | sim |
 | `SESSION_SECRET` | texto aleatório longo (veja abaixo) | sim |
-| `SETUP_TOKEN` | senha temporária só para o setup (mín. 12 caracteres) | só no setup |
+| `SETUP_TOKEN` | senha temporária só para o setup (mín. 16 caracteres) | só no setup |
 | `ANTHROPIC_API_KEY` | chave da API da Anthropic (console.anthropic.com) | para importar arquivo com IA |
 | `ANTHROPIC_MODEL` | opcional; padrão `claude-haiku-5-5` | não |
 | `RESEND_API_KEY` | chave do Resend | para os e-mails |
@@ -99,3 +99,10 @@ npm test          # 22 verificações da API (banco em memória)
 - Importação aceita `.xlsx` (não `.xls` antigo), `.csv`, `.docx`, PDF, imagem, `.txt`, `.json`.
 - O site não tem página de Política de Privacidade; vale criar e linkar no aviso de LGPD.
 - Marca d'água "PRÉVIA · NÃO EMITIDO" e rodapé "Página X de Y" no PDF foram acrescentados por precaução (removíveis).
+
+## Login único (atualização)
+
+- O ícone de conta (canto superior direito) existe na home, em /certificados/ e no painel da seguradora.
+- É uma conta e uma sessão só: entrou em um lugar, está logado em todos. "Sair" no menu do ícone desloga de tudo.
+- O "Portal do Cliente" da home agora é real (mostra o nome e as solicitações de certificado do usuário logado).
+- Nenhuma variável de ambiente nova.

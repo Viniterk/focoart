@@ -1,0 +1,90 @@
+/* Conta única do site (ícone no topo, janela de login, menu e Portal do Cliente).
+   Usa as mesmas variáveis de cor do site; os valores de reserva valem se a página não as definir. */
+
+#conta-slot { position: relative; display: inline-flex; align-items: center; }
+
+.fa-conta-btn {
+  width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--text-muted, #9A9080); border: .5px solid var(--text-faint, #6F6A60);
+  cursor: pointer; font-family: var(--sans, 'Inter', system-ui, sans-serif); font-size: 13px; font-weight: 500; letter-spacing: .02em;
+  transition: color .2s, border-color .2s, background .2s; padding: 0;
+}
+.fa-conta-btn:hover, .fa-conta-btn[aria-expanded="true"] { color: var(--gold, #C9A84C); border-color: var(--gold-dim, #8A6E30); }
+.fa-conta-btn.logado { color: var(--gold, #C9A84C); border-color: var(--gold-dim, #8A6E30); background: rgba(201,168,76,.08); }
+.fa-conta-btn:focus-visible { outline: 2px solid var(--gold, #C9A84C); outline-offset: 2px; }
+
+.fa-menu {
+  position: absolute; top: calc(100% + 12px); right: 0; width: 264px; z-index: 700;
+  background: var(--glass-2, rgba(8,10,16,.96)); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border: .5px solid var(--border-hi, rgba(201,168,76,.38)); box-shadow: 0 18px 50px rgba(0,0,0,.55);
+  font-family: var(--sans, 'Inter', system-ui, sans-serif); text-transform: none; letter-spacing: normal;
+}
+.fa-menu[hidden] { display: none; }
+.fa-menu .quem-box { padding: 16px 18px; border-bottom: .5px solid var(--border, rgba(201,168,76,.14)); }
+.fa-menu .quem-nome { font-family: var(--serif, 'Cormorant Garamond', Georgia, serif); font-size: 20px; color: var(--text, #F0EBE0); line-height: 1.2; overflow-wrap: anywhere; }
+.fa-menu .quem-email { font-size: 12px; color: var(--text-muted, #9A9080); margin-top: 2px; overflow-wrap: anywhere; }
+.fa-menu .quem-papel { display: inline-block; margin-top: 8px; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold, #C9A84C); }
+.fa-menu a, .fa-menu button {
+  display: block; width: 100%; text-align: left; padding: 12px 18px; background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted, #9A9080); text-decoration: none;
+}
+.fa-menu a:hover, .fa-menu button:hover { color: var(--gold, #C9A84C); background: rgba(201,168,76,.06); }
+.fa-menu .sep { height: .5px; background: var(--border, rgba(201,168,76,.14)); }
+
+/* ---- Janela de entrar / criar conta ---- */
+.fa-overlay { position: fixed; inset: 0; z-index: 1000; background: rgba(4,6,10,.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  display: flex; align-items: flex-start; justify-content: center; padding: 8vh 16px 24px; overflow-y: auto; }
+.fa-dialog { position: relative; width: 100%; max-width: 420px; background: var(--base, #12181E); border: .5px solid var(--border-hi, rgba(201,168,76,.38));
+  padding: 30px 28px 26px; font-family: var(--sans, 'Inter', system-ui, sans-serif); color: var(--text, #F0EBE0); box-shadow: 0 24px 70px rgba(0,0,0,.6); }
+.fa-dialog h2 { font-family: var(--serif, 'Cormorant Garamond', Georgia, serif); font-weight: 300; font-size: 28px; margin-bottom: 4px; }
+.fa-dialog h2 em { font-style: italic; color: var(--gold, #C9A84C); }
+.fa-dialog .sub { font-size: 13px; color: var(--text-muted, #9A9080); margin-bottom: 20px; line-height: 1.6; }
+.fa-fechar { position: absolute; top: 10px; right: 12px; width: 34px; height: 34px; background: none; border: 0; color: var(--text-muted, #9A9080); font-size: 24px; line-height: 1; cursor: pointer; }
+.fa-fechar:hover { color: var(--gold, #C9A84C); }
+.fa-abas { display: flex; gap: 1px; background: var(--border, rgba(201,168,76,.14)); border: .5px solid var(--border, rgba(201,168,76,.14)); margin-bottom: 20px; }
+.fa-abas button { flex: 1; padding: 10px; background: var(--surface, rgba(255,255,255,.04)); border: 0; color: var(--text-muted, #9A9080); cursor: pointer;
+  font: inherit; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.fa-abas button.ativa { background: var(--gold-faint, #3D2F12); color: var(--gold, #C9A84C); }
+.fa-campo { margin-bottom: 14px; }
+.fa-campo label { display: block; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--text-muted, #9A9080); margin-bottom: 6px; }
+.fa-campo input { width: 100%; padding: 12px 14px; background: var(--surface, rgba(255,255,255,.04)); border: .5px solid var(--border-hi, rgba(201,168,76,.38));
+  color: var(--text, #F0EBE0); font: inherit; font-size: 15px; font-weight: 400; outline: none; }
+.fa-campo input:focus { border-color: var(--gold, #C9A84C); }
+.fa-enviar { width: 100%; padding: 14px; background: var(--gold, #C9A84C); color: #04060A; border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.fa-enviar:hover { background: var(--gold-light, #E8D5A3); }
+.fa-enviar:disabled { opacity: .6; cursor: wait; }
+.fa-msg { min-height: 20px; margin-top: 12px; font-size: 13px; color: var(--text-muted, #9A9080); }
+.fa-msg.erro { color: #f0958f; }
+.fa-nota { font-size: 11px; color: var(--text-faint, #6F6A60); margin-top: 14px; line-height: 1.6; }
+
+/* ---- Portal do Cliente (home) ---- */
+.fa-portal { max-width: 640px; margin: 44px auto 0; }
+.fa-portal-card { background: var(--glass, rgba(12,16,24,.75)); backdrop-filter: blur(10px); border: .5px solid var(--border, rgba(201,168,76,.14)); padding: 34px 32px; }
+.fa-portal-card h3 { font-family: var(--serif, 'Cormorant Garamond', Georgia, serif); font-weight: 300; font-size: 28px; color: var(--text, #F0EBE0); margin-bottom: 6px; }
+.fa-portal-card h3 em { font-style: italic; color: var(--gold, #C9A84C); }
+.fa-portal-card p.sub { font-size: 13px; color: var(--text-muted, #9A9080); line-height: 1.7; margin-bottom: 22px; }
+.fa-portal-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+.fa-btn { display: inline-block; padding: 12px 22px; border: .5px solid var(--gold-dim, #8A6E30); background: transparent; color: var(--gold, #C9A84C); cursor: pointer;
+  font-family: var(--sans, 'Inter', system-ui, sans-serif); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; text-decoration: none; }
+.fa-btn:hover { border-color: var(--gold, #C9A84C); }
+.fa-btn.cheio { background: var(--gold, #C9A84C); color: #04060A; border-color: var(--gold, #C9A84C); }
+.fa-btn.cheio:hover { background: var(--gold-light, #E8D5A3); }
+.fa-btn:disabled { opacity: .6; cursor: wait; }
+.fa-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--border, rgba(201,168,76,.14)); border: .5px solid var(--border, rgba(201,168,76,.14)); margin-bottom: 24px; }
+.fa-stats div { background: var(--glass, rgba(12,16,24,.75)); padding: 16px 14px; }
+.fa-stats .rot { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--text-faint, #6F6A60); margin-bottom: 4px; }
+.fa-stats .val { font-family: var(--serif, 'Cormorant Garamond', Georgia, serif); font-size: 28px; color: var(--gold, #C9A84C); line-height: 1.1; }
+.fa-lista-tit { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold-dim, #8A6E30); margin-bottom: 10px; }
+.fa-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 8px;
+  background: var(--surface, rgba(255,255,255,.04)); border: .5px solid var(--border, rgba(201,168,76,.14)); }
+.fa-item .prot { font-family: var(--serif, 'Cormorant Garamond', Georgia, serif); font-size: 18px; color: var(--text, #F0EBE0); }
+.fa-item .meta { font-size: 12px; color: var(--text-faint, #6F6A60); }
+.fa-item .dir { display: flex; align-items: center; gap: 10px; }
+.fa-chip { font-size: 10px; letter-spacing: .14em; text-transform: uppercase; padding: 4px 10px; background: var(--gold-faint, #3D2F12); color: var(--gold, #C9A84C); }
+.fa-chip.emitido { background: rgba(30,80,40,.4); color: #7ee8a2; }
+.fa-chip.recusado { background: rgba(120,35,30,.35); color: #f0958f; }
+.fa-item .fa-btn { padding: 7px 12px; font-size: 10px; }
+.fa-vazio { font-size: 13px; color: var(--text-muted, #9A9080); padding: 6px 0 2px; }
+.fa-status { min-height: 18px; margin-top: 10px; font-size: 12px; color: var(--text-muted, #9A9080); }
+.fa-status.erro { color: #f0958f; } .fa-status.ok { color: #7ee8a2; }
+@media (max-width: 600px) { .fa-portal-card { padding: 26px 20px; } .fa-stats .val { font-size: 24px; } .fa-menu { width: min(264px, calc(100vw - 24px)); } }
