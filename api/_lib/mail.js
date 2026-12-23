@@ -4,7 +4,7 @@ const SITE = () => (process.env.SITE_URL || 'https://www.focoartseguros.com.br')
 
 // Envio via Resend (https://resend.com). Se a chave não existir, simplesmente não envia.
 // Falha de e-mail NUNCA derruba a solicitação: devolve false e segue.
-export async function enviaEmail({ para, assunto, html }) {
+export async function enviaEmail({ para, assunto, html, responderPara }) {
   const chave = process.env.RESEND_API_KEY;
   const de = process.env.MAIL_FROM;
   if (!chave || !de || !para || (Array.isArray(para) && !para.length)) return false;
@@ -15,10 +15,13 @@ export async function enviaEmail({ para, assunto, html }) {
       method: 'POST',
       signal: ctl.signal,
       headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: de, to: Array.isArray(para) ? para : [para], subject: assunto, html })
+      body: JSON.stringify({ from: de, to: Array.isArray(para) ? para : [para], subject: assunto, html, ...(responderPara ? { reply_to: responderPara } : {}) })
     });
+    // Só o código do erro no log (nunca endereços nem conteúdo).
+    if (!r.ok) console.error('email_falhou', r.status);
     return r.ok;
   } catch {
+    console.error('email_falhou', 'sem_resposta');
     return false;
   } finally {
     clearTimeout(t);
@@ -62,4 +65,14 @@ export function emailDecisao(s, emitido, motivo) {
 <p>Não foi possível emitir o certificado da solicitação <strong>${esc(s.protocolo)}</strong>.</p>
 ${motivo ? `<p>Motivo informado: ${esc(motivo)}</p>` : ''}
 <p>Entre em contato com a Foco Art Seguros para ajustar os dados e enviar uma nova solicitação.</p>`) };
+}
+
+export function emailCotacao(d) {
+  const linha = (rotulo, v) => (v ? `<strong>${rotulo}:</strong> ${esc(v)}<br>` : '');
+  return {
+    assunto: `Nova cotação pelo site: ${d.nome}`,
+    html: moldura('Nova solicitação de cotação', `<p>${linha('Nome', d.nome)}${linha('E-mail', d.email)}${linha('WhatsApp', d.tel)}${linha('Deseja proteger', d.segmento)}${linha('Valor estimado', d.valor)}${linha('Local do bem', d.local)}</p>
+${d.mensagem ? `<p style="white-space:pre-wrap">${esc(d.mensagem)}</p>` : ''}
+<p>Para responder ao cliente, use o botão "Responder" deste e-mail.</p>`)
+  };
 }

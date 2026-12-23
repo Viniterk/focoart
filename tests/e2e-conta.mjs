@@ -45,12 +45,19 @@ assert.match(await texto(p, '#portal-conta'), /Entrar/); ok('Portal pede login (
 await shot(p, '1-home-deslogada', { clip: { x: 0, y: 0, width: 1280, height: 120 } });
 await shot(p, '2-portal-deslogado');
 
+// Gera um código de convite pela API (como o dono faria no painel).
+const convite = async () => {
+  const h = { 'content-type': 'application/json', origin: BASE };
+  const l = await fetch(BASE + '/api/auth?action=login', { method: 'POST', headers: h, body: JSON.stringify({ email: 'ana@seguradora.com', senha: 'senha-segura-123' }) });
+  const g = await fetch(BASE + '/api/convites', { method: 'POST', headers: { ...h, cookie: l.headers.get('set-cookie').split(';')[0] }, body: '{}' });
+  return (await g.json()).codigo;
+};
 // ---------- Criar conta pelo ícone ----------
 await p.click('#conta-slot .fa-conta-btn');
 await p.waitForSelector('.fa-dialog');
 await shot(p, '3-modal');
 await p.click('.fa-abas button:nth-child(2)');
-await p.type('#fa-c-nome', 'Maria Teste da Silva'); await p.type('#fa-c-email', 'maria@exemplo.com'); await p.type('#fa-c-senha', 'Teste@2026abc');
+await p.type('#fa-c-convite', await convite()); await p.type('#fa-c-nome', 'Maria Teste da Silva'); await p.type('#fa-c-email', 'maria@exemplo.com'); await p.type('#fa-c-senha', 'Teste@2026abc');
 await p.click('.fa-dialog form:not([hidden]) .fa-enviar');
 await p.waitForSelector('.fa-conta-btn.logado', { timeout: 8000 });
 assert.equal(await p.$('.fa-overlay'), null);
@@ -130,9 +137,9 @@ await s.click('#conta-slot .fa-conta-btn'); await s.waitForSelector('.fa-dialog'
 await s.type('#fa-e-email', 'ana@seguradora.com'); await s.type('#fa-e-senha', 'senha-segura-123');
 await s.click('.fa-dialog form:not([hidden]) .fa-enviar');
 await s.waitForSelector('.fa-conta-btn.logado', { timeout: 8000 }); await sleep(600);
-assert.match(await texto(s, '#portal-conta'), /Aguardando/); assert.match(await texto(s, '#portal-conta'), /Abrir painel da seguradora/); ok('seguradora logada na home vê contagem de pendentes e atalho para o painel');
+assert.match(await texto(s, '#portal-conta'), /Aguardando/); assert.match(await texto(s, '#portal-conta'), /Abrir área da seguradora/); ok('seguradora logada na home vê contagem de pendentes e atalho para o painel');
 await s.click('#conta-slot .fa-conta-btn'); await sleep(150);
-assert.deepEqual(await s.$$eval('.fa-menu a, .fa-menu button', (els) => els.map((e) => e.textContent.trim())), ['Painel da seguradora', 'Sair']); ok('menu da seguradora: Painel da seguradora · Sair');
+assert.deepEqual(await s.$$eval('.fa-menu a, .fa-menu button', (els) => els.map((e) => e.textContent.trim())), ['Área da seguradora', 'Sair']); ok('menu da seguradora: Área da seguradora · Sair');
 await Promise.all([s.waitForNavigation({ waitUntil: 'networkidle2' }).catch(() => {}), s.click('.fa-menu a[href="/certificados/seguradora/"]')]);
 await s.waitForSelector('#v-app:not([hidden]), #v-login:not([hidden])', { timeout: 8000 });
 assert.equal(await s.$('#v-login:not([hidden])'), null); ok('painel da seguradora abre já logado, sem novo login');

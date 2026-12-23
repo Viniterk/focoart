@@ -77,11 +77,18 @@ assert.equal((await s.$$('#campos-lista .cx')).length, 3);
 assert.equal(await s.$eval('#campos-lista .cx:nth-child(1) .marcas label:nth-child(1) input', (e) => e.checked), true);
 assert.equal(await s.$eval('#campos-lista .cx:nth-child(2) .opcoes input', (e) => e.value), 'Reserva técnica, Cofre'); ok('campos persistem depois de recarregar');
 
+// Gera um código de convite pela API (como o dono faria no painel).
+const convite = async () => {
+  const h = { 'content-type': 'application/json', origin: BASE };
+  const l = await fetch(BASE + '/api/auth?action=login', { method: 'POST', headers: h, body: JSON.stringify({ email: 'ana@seguradora.com', senha: 'senha-segura-123' }) });
+  const g = await fetch(BASE + '/api/convites', { method: 'POST', headers: { ...h, cookie: l.headers.get('set-cookie').split(';')[0] }, body: '{}' });
+  return (await g.json()).codigo;
+};
 // ---------- Cliente preenche ----------
 const c = await nova();
 await c.goto(BASE + '/certificados/', { waitUntil: 'networkidle2' });
 await c.click('[data-auth=criar]');
-await c.type('#c-nome', 'Maria Teste'); await c.type('#c-email', 'maria@exemplo.com'); await c.type('#c-senha', 'Teste@2026abc');
+await c.type('#c-convite', await convite()); await c.type('#c-nome', 'Maria Teste'); await c.type('#c-email', 'maria@exemplo.com'); await c.type('#c-senha', 'Teste@2026abc');
 await c.click('#f-criar button[type=submit]');
 await c.waitForSelector('#v-app:not([hidden])');
 await c.waitForSelector('#extras-card:not([hidden])'); ok('cliente vê o cartão "Informações adicionais"');

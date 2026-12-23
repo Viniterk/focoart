@@ -30,7 +30,7 @@ export async function api(caminho, { method = 'GET', json, raw, headers = {} } =
   try { r = await fetch(caminho, init); } catch { throw Object.assign(new Error('Sem conexão. Verifique sua internet e tente de novo.'), { status: 0 }); }
   let corpo = null;
   try { corpo = await r.json(); } catch { /* resposta sem JSON */ }
-  if (!r.ok) throw Object.assign(new Error((corpo && corpo.erro) || 'Algo deu errado. Tente novamente.'), { status: r.status, erros: corpo && corpo.erros });
+  if (!r.ok) throw Object.assign(new Error((corpo && corpo.erro) || 'Algo deu errado. Tente novamente.'), { status: r.status, erros: corpo && corpo.erros, precisaConvite: Boolean(corpo && corpo.precisaConvite) });
   return corpo;
 }
 

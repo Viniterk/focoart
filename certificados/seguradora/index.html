@@ -16,7 +16,7 @@
 <header class="topbar">
   <a class="logo" href="/">Foco Art <span>Seguros</span></a>
   <nav>
-    <a href="/certificados/"><span class="voltar-txt">Área do segurado</span><span aria-hidden="true" class="so-mobile">←</span></a>
+    <span class="area-nome">Área da seguradora</span>
     <span id="conta-slot"></span>
   </nav>
 </header>
@@ -55,6 +55,7 @@
     <div class="tabs" role="tablist">
       <button class="tab ativa" type="button" data-aba="lista" role="tab">Solicitações</button>
       <button class="tab" type="button" data-aba="config" role="tab">Configurações do modelo <span id="alerta-cfg" hidden style="color:var(--gold)">●</span></button>
+      <button class="tab" type="button" data-aba="convites" role="tab">Convites e acesso</button>
     </div>
 
     <!-- Lista -->
@@ -137,9 +138,40 @@
       </div>
       <div class="linha"><button class="btn" id="salvar-cfg" type="button">Salvar configurações</button><span class="status-linha" id="cfg-msg" role="status"></span></div>
     </div>
+
+    <!-- Convites e acesso -->
+    <div id="p-convites" hidden>
+      <div class="card">
+        <h3>Convidar para criar conta</h3>
+        <p class="dica" style="margin-bottom:14px">Ninguém cria conta sem um código seu. Cada código vale para <strong>uma conta só</strong> e expira em 7 dias.</p>
+        <div class="campo"><label for="conv-nota">Para quem é? (opcional, só você vê)</label><input id="conv-nota" maxlength="120" placeholder="Ex.: Galeria Horizonte"></div>
+        <div class="linha espaco"><button class="btn mini" type="button" id="conv-gerar">Gerar código</button><span class="status-linha" id="conv-msg" role="status"></span></div>
+        <div class="card destaque" id="conv-novo" hidden style="margin-top:16px">
+          <p class="lead" style="margin-bottom:8px">Código gerado: <strong id="conv-codigo" style="color:var(--gold);font-size:24px;letter-spacing:.1em"></strong></p>
+          <p class="dica" style="margin-bottom:12px">Copie agora: por segurança ele não aparece de novo.</p>
+          <div class="linha"><button class="btn mini" type="button" id="conv-copiar-link">Copiar link de convite</button><button class="btn fantasma mini" type="button" id="conv-copiar">Copiar só o código</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Códigos gerados</h3>
+        <div id="conv-lista"></div>
+      </div>
+      <div class="card">
+        <h3>E-mail de acesso desta área</h3>
+        <p class="dica" style="margin-bottom:14px">E-mail atual: <strong id="email-atual"></strong>. A senha continua a mesma.</p>
+        <form id="f-email" novalidate>
+          <div class="grid">
+            <div class="campo"><label for="em-novo">Novo e-mail</label><input id="em-novo" type="email" maxlength="254" required></div>
+            <div class="campo"><label for="em-repete">Repita o novo e-mail</label><input id="em-repete" type="email" maxlength="254" required></div>
+            <div class="campo full"><label for="em-senha">Senha atual</label><input id="em-senha" type="password" autocomplete="current-password" required></div>
+          </div>
+          <div class="linha espaco"><button class="btn mini" type="submit">Alterar e-mail</button><span class="status-linha" id="em-msg" role="alert"></span></div>
+        </form>
+      </div>
+    </div>
   </section>
 </main>
-<style>.so-mobile{display:none}@media(max-width:640px){.so-mobile{display:inline}}</style>
+<style>.area-nome{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}@media(max-width:640px){.area-nome{font-size:10px;letter-spacing:.08em}}</style>
 <script type="module" src="/certificados/assets/seguradora.js"></script>
 <script type="module" src="/conta/conta.js"></script>
 </body>

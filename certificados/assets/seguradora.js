@@ -5,7 +5,7 @@ $('#carregando').hidden = true;
 montaTopo(usuario);
 if (!usuario) iniciaLogin();
 else if (usuario.papel !== 'seguradora') $('#v-negado').hidden = false;
-else iniciaApp();
+else iniciaApp(usuario);
 
 function iniciaLogin() {
   $('#v-login').hidden = false;
@@ -22,13 +22,14 @@ const fmtExtra = (x) => {
   return x.valor;
 };
 
-function iniciaApp() {
+function iniciaApp(eu) {
   $('#v-app').hidden = false;
   let cfg = {}, campos = [], pronto = false, atual = null, sigDesenhada = false, sigDados = '', logoDados = '';
 
   const aba = (n) => {
     $$('[data-aba]').forEach((b) => b.classList.toggle('ativa', b.dataset.aba === n));
-    $('#p-lista').hidden = n !== 'lista'; $('#p-config').hidden = n !== 'config';
+    $('#p-lista').hidden = n !== 'lista'; $('#p-config').hidden = n !== 'config'; $('#p-convites').hidden = n !== 'convites';
+    if (n === 'convites') carregaConvites();
     if (n === 'lista') { fechaDetalhe(); carregaLista(); }
   };
   $$('[data-aba]').forEach((b) => b.addEventListener('click', () => aba(b.dataset.aba)));
@@ -195,6 +196,58 @@ function iniciaApp() {
   $('#cr-sim').addEventListener('click', () => decide('recusar', { motivo: $('#motivo').value }));
   $('#reabrir').addEventListener('click', () => decide('reabrir'));
   $('#pdf').addEventListener('click', (e) => baixaPdf(atual.id, atual.protocolo, e.currentTarget, msg));
+
+  /* ---------- Convites ---------- */
+  const SITUACAO = { disponivel: 'Disponível', usado: 'Usado', expirado: 'Vencido', cancelado: 'Cancelado' };
+  let codigoNovo = '';
+  async function carregaConvites() {
+    const box = $('#conv-lista');
+    try {
+      const { convites } = await api('/api/convites');
+      if (!convites.length) { box.replaceChildren(h('p', { class: 'vazio' }, 'Nenhum código gerado ainda.')); return; }
+      box.replaceChildren(...convites.map((c) => h('div', { class: 'item' },
+        h('div', {}, h('div', { class: 'nome' }, c.nota || 'Sem anotação'),
+          h('div', { class: 'meta' }, c.situacao === 'usado'
+            ? `Usado em ${dataBR(c.usado_em)}${c.usado_email ? ' por ' + c.usado_email : ''}`
+            : `Gerado em ${dataBR(c.criado_em)} · vale até ${dataHoraBR(c.expira_em)}`)),
+        h('div', { class: 'lado' }, h('span', { class: `tag ${{ disponivel: 'emitido', usado: 'pendente' }[c.situacao] || 'recusado'}` }, SITUACAO[c.situacao]),
+          c.situacao === 'disponivel' ? h('button', { type: 'button', class: 'btn perigo mini', onclick: async (e) => {
+            e.currentTarget.disabled = true;
+            try { await api('/api/convites?action=cancelar', { method: 'POST', json: { id: c.id } }); $('#conv-novo').hidden = true; }
+            catch (err) { mostraStatus($('#conv-msg'), err.message, 'erro'); }
+            carregaConvites();
+          } }, 'Cancelar') : null))));
+    } catch (err) { box.replaceChildren(h('p', { class: 'aviso erro' }, err.message)); }
+  }
+  $('#conv-gerar').addEventListener('click', async () => {
+    const b = $('#conv-gerar'); b.disabled = true; mostraStatus($('#conv-msg'), 'Gerando…');
+    try {
+      const r = await api('/api/convites', { method: 'POST', json: { nota: $('#conv-nota').value } });
+      codigoNovo = r.codigo; $('#conv-codigo').textContent = r.codigo; $('#conv-novo').hidden = false; $('#conv-nota').value = '';
+      mostraStatus($('#conv-msg'), ''); carregaConvites();
+    } catch (err) { mostraStatus($('#conv-msg'), err.message, 'erro'); }
+    finally { b.disabled = false; }
+  });
+  const copia = async (texto) => {
+    try { await navigator.clipboard.writeText(texto); mostraStatus($('#conv-msg'), 'Copiado ✔', 'ok'); }
+    catch { mostraStatus($('#conv-msg'), 'Não consegui copiar. Selecione o código e copie manualmente.', 'erro'); }
+  };
+  $('#conv-copiar').addEventListener('click', () => copia(codigoNovo));
+  $('#conv-copiar-link').addEventListener('click', () => copia(`${location.origin}/certificados/?convite=${codigoNovo}`));
+
+  /* ---------- E-mail de acesso ---------- */
+  $('#email-atual').textContent = eu.email;
+  $('#f-email').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const novoEmail = $('#em-novo').value.trim().toLowerCase();
+    if (novoEmail !== $('#em-repete').value.trim().toLowerCase()) return mostraStatus($('#em-msg'), 'Os dois e-mails não são iguais.', 'erro');
+    mostraStatus($('#em-msg'), 'Aguarde…');
+    try {
+      const r = await api('/api/auth?action=trocar-email', { method: 'POST', json: { novoEmail, senha: $('#em-senha').value } });
+      $('#email-atual').textContent = r.usuario.email; $('#f-email').reset();
+      mostraStatus($('#em-msg'), `Pronto. No próximo login use ${r.usuario.email}.`, 'ok');
+    } catch (err) { mostraStatus($('#em-msg'), err.message, 'erro'); }
+  });
 
   carregaConfig().catch(() => {}); carregaLista();
 }

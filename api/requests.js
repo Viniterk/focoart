@@ -7,6 +7,7 @@ import { garanteMigracoes } from './_lib/migra.js';
 import { carregaConfig, prontoParaEmitir } from './_lib/config.js';
 import { carregaSolicitacao } from './_lib/solicitacoes.js';
 import { enviaEmail, emailConfirmacao, emailAvisoSeguradora, emailDecisao } from './_lib/mail.js';
+import { destinosAviso } from './_lib/avisos.js';
 
 const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sem letras/números ambíguos (0/O, 1/I/L)
 const novoProtocolo = () => Array.from({ length: 6 }, () => ALFABETO[crypto.randomInt(ALFABETO.length)]).join('');
@@ -129,8 +130,7 @@ export default handler(async (req, res) => {
   const resumo = { ...d, protocolo };
   const c = emailConfirmacao(resumo, v.obras.length);
   const avisos = [enviaEmail({ para: d.segurado_email, assunto: c.assunto, html: c.html })];
-  let destinos = (process.env.NOTIFY_EMAIL || '').split(',').map((x) => x.trim()).filter(Boolean);
-  if (!destinos.length) destinos = (await q(`select email from usuarios where papel = 'seguradora'`)).map((r) => r.email);
+  const destinos = await destinosAviso();
   if (destinos.length) {
     const a = emailAvisoSeguradora(resumo, v.obras.length);
     avisos.push(enviaEmail({ para: destinos, assunto: a.assunto, html: a.html }));

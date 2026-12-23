@@ -36,12 +36,19 @@ await p.close();
 let r = await fetch(BASE + '/api/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ token: TOKEN, nome: 'Ana Seguradora', email: 'ana@seguradora.com', senha: 'senha-segura-123' }) });
 assert.equal(r.status, 200); ok('setup criou banco e conta da seguradora');
 
+// Gera um código de convite pela API (como o dono faria no painel).
+const convite = async () => {
+  const h = { 'content-type': 'application/json', origin: BASE };
+  const l = await fetch(BASE + '/api/auth?action=login', { method: 'POST', headers: h, body: JSON.stringify({ email: 'ana@seguradora.com', senha: 'senha-segura-123' }) });
+  const g = await fetch(BASE + '/api/convites', { method: 'POST', headers: { ...h, cookie: l.headers.get('set-cookie').split(';')[0] }, body: '{}' });
+  return (await g.json()).codigo;
+};
 // ---- Segurado (desktop)
 const seg = await nova(1280);
 await seg.goto(BASE + '/certificados/', { waitUntil: 'networkidle2' });
 await shot(seg, 'auth');
 await seg.click('[data-auth="criar"]');
-await seg.type('#c-nome', 'Maria da Silva'); await seg.type('#c-email', 'maria@exemplo.com'); await seg.type('#c-senha', 'senha12345');
+await seg.type('#c-convite', await convite()); await seg.type('#c-nome', 'Maria da Silva'); await seg.type('#c-email', 'maria@exemplo.com'); await seg.type('#c-senha', 'senha12345');
 await Promise.all([seg.waitForNavigation({ waitUntil: 'networkidle2' }), seg.click('#f-criar button[type=submit]')]);
 await seg.waitForSelector('#v-app:not([hidden])'); ok('cadastro e login de segurado');
 assert.equal(await seg.$eval('#segurado', (e) => e.value), 'Maria da Silva');

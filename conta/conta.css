@@ -89,6 +89,14 @@
 .fa-status.erro { color: #f0958f; } .fa-status.ok { color: #7ee8a2; }
 @media (max-width: 600px) { .fa-portal-card { padding: 26px 20px; } .fa-stats .val { font-size: 24px; } .fa-menu { width: min(264px, calc(100vw - 24px)); } }
 
+/* ----- Código de convite no login com Google ----- */
+.fa-convite { margin-top: 14px; }
+.fa-convite p { font-size: 13px; line-height: 1.5; color: var(--text-muted, #9A9080); margin-bottom: 10px; }
+.fa-convite label { display: block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-muted, #9A9080); margin-bottom: 6px; }
+.fa-convite div { display: flex; gap: 8px; }
+.fa-convite input { flex: 1; min-width: 0; padding: 11px 12px; background: var(--surface, rgba(255,255,255,.04)); border: .5px solid var(--border, rgba(201,168,76,.28)); color: var(--text, #EDE8DC); text-transform: uppercase; font: inherit; }
+.fa-convite button { padding: 0 16px; background: var(--gold, #C9A84C); color: #0b0d12; border: 0; cursor: pointer; font: inherit; font-weight: 600; }
+
 /* ----- Continuar com o Google ----- */
 .fa-google { margin-bottom: 18px; }
 .fa-google[hidden] { display: none; }

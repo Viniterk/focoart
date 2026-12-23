@@ -8,8 +8,22 @@ import {
 import { txt, emailValido } from './_lib/validate.js';
 import { googleClientId, verificaIdToken } from './_lib/google.js';
 import { garanteMigracoes } from './_lib/migra.js';
+import { normalizaCodigo, hashCodigo, SQL_CRIA_COM_CONVITE } from './_lib/convites.js';
 
 const publico = (u) => ({ id: u.id, nome: u.nome, email: u.email, papel: u.papel });
+
+const PRECISA = 'Para criar uma conta é preciso um código de convite. Peça à Foco Art Seguros.';
+const INVALIDO = 'Código de convite inválido, já usado ou vencido. Peça um novo à Foco Art Seguros.';
+// Sem um código com formato válido não há cadastro. Tentativas erradas são limitadas por IP.
+async function exigeConvite(codigo, meuIp) {
+  await exigeDentroDoLimite(`conv:${meuIp}`, 10, 15);
+  if (!codigo) throw new HttpError(403, PRECISA, { precisaConvite: true });
+  if (!normalizaCodigo(codigo)) await recusaConvite(meuIp);
+}
+async function recusaConvite(meuIp) {
+  await registraLimite(`conv:${meuIp}`);
+  throw new HttpError(403, INVALIDO, { precisaConvite: true });
+}
 
 export default handler(async (req, res) => {
   const { action } = query(req);
@@ -41,6 +55,30 @@ export default handler(async (req, res) => {
   const senha = typeof b.senha === 'string' ? b.senha : '';
   const meuIp = ip(req);
 
+  if (action === 'trocar-email') {
+    const atual = await usuarioAtual(req);
+    if (!atual) throw new HttpError(401, 'Faça login novamente.');
+    if (atual.papel !== 'seguradora') throw new HttpError(403, 'Sem permissão.');
+    const novo = txt(b.novoEmail, 254).toLowerCase();
+    if (!emailValido(novo)) throw new HttpError(400, 'Informe um e-mail válido.');
+    await exigeDentroDoLimite(`troca:${atual.id}`, 6, 15);
+    const [u] = await q('select senha_hash from usuarios where id = $1', [atual.id]);
+    if (!u?.senha_hash || !(await confereSenha(senha, u.senha_hash))) {
+      await registraLimite(`troca:${atual.id}`);
+      throw new HttpError(403, 'Senha atual incorreta.');
+    }
+    let r;
+    try {
+      // sessao_v + 1 derruba as sessões abertas com o e-mail antigo; esta recebe um cookie novo abaixo.
+      r = await q('update usuarios set email = $2, sessao_v = sessao_v + 1 where id = $1 returning id, email, nome, papel, sessao_v', [atual.id, novo]);
+    } catch (e) {
+      if (e && e.code === '23505') throw new HttpError(409, 'Este e-mail já pertence a outra conta.');
+      throw e;
+    }
+    setCookieSessao(res, r[0].id, r[0].sessao_v);
+    return send(res, 200, { usuario: publico(r[0]) });
+  }
+
   if (action === 'google') {
     if (!googleClientId()) throw new HttpError(404, 'Login com Google não está ativado.');
     await exigeDentroDoLimite(`google:${meuIp}`, 30, 15);
@@ -67,11 +105,15 @@ export default handler(async (req, res) => {
       } else {
         const id = crypto.randomUUID();
         const nome = g.nome || g.email.split('@')[0];
+        const convite = txt(b.convite, 40);
+        await exigeConvite(convite, meuIp);
         try {
           u = (await q(
-            `insert into usuarios (id, email, nome, senha_hash, papel, email_verificado, google_sub)
-             values ($1,$2,$3,null,'segurado',true,$4) returning ${COLS}`, [id, g.email, nome, g.sub]))[0];
-          novo = true;
+            SQL_CRIA_COM_CONVITE('id, email, nome, senha_hash, papel, email_verificado, google_sub',
+              `$1::uuid, $3, $4, null, 'segurado', true, $5`, COLS),
+            [id, hashCodigo(convite), g.email, nome, g.sub]))[0];
+          novo = Boolean(u);
+          if (!u) await recusaConvite(meuIp);
         } catch (e) {
           if (!(e && e.code === '23505')) throw e;
           u = (await q(`select ${COLS} from usuarios where google_sub = $1 or email = $2`, [g.sub, g.email]))[0]; // corrida entre duas janelas
@@ -90,15 +132,20 @@ export default handler(async (req, res) => {
     if (senha.length < 8 || senha.length > 200) throw new HttpError(400, 'A senha deve ter de 8 a 200 caracteres.');
     await exigeDentroDoLimite(`reg:${meuIp}`, 10, 60, 'Muitos cadastros deste endereço. Tente mais tarde.');
     await registraLimite(`reg:${meuIp}`);
+    await garanteMigracoes();
+    const convite = txt(b.convite, 40);
+    await exigeConvite(convite, meuIp);
     const id = crypto.randomUUID();
+    let criado;
     try {
       // Cadastro público SEMPRE cria perfil "segurado". Perfil "seguradora" só via /api/setup.
-      await q(`insert into usuarios (id, email, nome, senha_hash, papel) values ($1,$2,$3,$4,'segurado')`,
-        [id, email, nome, await hashSenha(senha)]);
+      criado = await q(SQL_CRIA_COM_CONVITE('id, email, nome, senha_hash, papel', `$1::uuid, $3, $4, $5, 'segurado'`, 'id'),
+        [id, hashCodigo(convite), email, nome, await hashSenha(senha)]);
     } catch (e) {
       if (e && e.code === '23505') throw new HttpError(409, 'Este e-mail já está cadastrado. Use "Entrar".');
       throw e;
     }
+    if (!criado.length) await recusaConvite(meuIp);
     setCookieSessao(res, id);
     return send(res, 201, { usuario: { id, nome, email, papel: 'segurado' } });
   }

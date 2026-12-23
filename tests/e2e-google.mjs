@@ -40,13 +40,24 @@ const texto = (p, sel) => p.$eval(sel, (e) => e.textContent);
 const rs = await fetch(BASE + '/api/setup', { method: 'POST', headers: { 'content-type': 'application/json', origin: BASE }, body: JSON.stringify({ token: process.env.SETUP_TOKEN || 'token-de-desenvolvimento-1234', nome: 'Ana Seguradora', email: 'ana@seguradora.com', senha: 'senha-segura-123' }) });
 assert.equal(rs.status, 200);
 
+// Gera um código de convite pela API (como o dono faria no painel).
+const convite = async () => {
+  const h = { 'content-type': 'application/json', origin: BASE };
+  const l = await fetch(BASE + '/api/auth?action=login', { method: 'POST', headers: h, body: JSON.stringify({ email: 'ana@seguradora.com', senha: 'senha-segura-123' }) });
+  const g = await fetch(BASE + '/api/convites', { method: 'POST', headers: { ...h, cookie: l.headers.get('set-cookie').split(';')[0] }, body: '{}' });
+  return (await g.json()).codigo;
+};
 // 1) Página /certificados/ deslogada: botão do Google aparece e entra
 let p = await nova({ query: 'email=joao.google@gmail.com&sub=111&name=Joao%20Google' });
 await p.goto(BASE + '/certificados/', { waitUntil: 'networkidle2' }).catch(() => {});
 await p.waitForSelector('#google-slot #gis-falso', { timeout: 8000 });
 assert.equal(await p.$eval('#google-slot', (e) => e.hidden), false); ok('botão "Continuar com o Google" aparece em /certificados/ quando o servidor tem o Client ID');
 await p.click('#gis-falso');
-await p.waitForFunction(() => !document.querySelector('.card.auth') || document.querySelector('.card.auth')?.hidden || !document.querySelector('#google-slot'), { timeout: 8000 }).catch(() => {});
+await p.waitForSelector('#google-slot .fa-convite input', { timeout: 8000 });
+ok('conta nova pelo Google pede o código de convite');
+await p.screenshot({ path: '/tmp/google-0-convite.png' });
+await p.type('#google-slot .fa-convite input', await convite());
+await Promise.all([p.waitForNavigation({ waitUntil: 'networkidle2' }).catch(() => {}), p.click('#google-slot .fa-convite button')]);
 await sleep(800);
 const me = await p.evaluate(async () => (await (await fetch('/api/auth?action=me')).json()).usuario);
 assert.equal(me?.email, 'joao.google@gmail.com'); assert.equal(me.papel, 'segurado'); ok('login pelo botão criou a conta de cliente e a sessão (cookie) já está ativa');
@@ -66,6 +77,10 @@ await p.click('#conta-slot .fa-conta-btn');
 await p.waitForSelector('.fa-dialog #gis-falso', { timeout: 8000 });
 await p.screenshot({ path: '/tmp/google-2-modal.png' });
 await p.click('#gis-falso');
+await p.waitForSelector('.fa-dialog .fa-convite input', { timeout: 8000 });
+await p.screenshot({ path: '/tmp/google-3-modal-convite.png' });
+await p.type('.fa-dialog .fa-convite input', await convite());
+await p.click('.fa-dialog .fa-convite button');
 await p.waitForSelector('.fa-conta-btn.logado', { timeout: 8000 });
 assert.equal(await p.$('.fa-overlay'), null);
 assert.equal((await texto(p, '.fa-conta-btn')).trim(), 'MG'); ok('login pela janela da home: fecha a janela e o ícone vira "MG" sem recarregar');

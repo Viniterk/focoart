@@ -15,7 +15,7 @@ const pg = new PGlite();
 globalThis.__FA_DB__ = async (text, params) => (await pg.query(text, params)).rows;
 
 const mods = {};
-for (const n of ['auth', 'requests', 'certificate', 'config', 'import', 'setup']) mods[n] = (await import(`../api/${n}.js`)).default;
+for (const n of ['auth', 'requests', 'certificate', 'config', 'import', 'setup', 'convites', 'quote']) mods[n] = (await import(`../api/${n}.js`)).default;
 
 // Registra chamadas externas (Resend / Anthropic) sem sair da máquina.
 const externas = [];
@@ -59,6 +59,14 @@ const solicitacaoValida = (extra = {}) => ({
   obras: [{ titulo: 'Paisagem', artista: 'J. Pintor', ano: '1950', tecnica: 'Óleo sobre tela', dim: '50 x 70 cm', valor: 150000.5 },
           { titulo: 'Retrato', artista: 'A. Mestre', ano: '', tecnica: '', dim: '', valor: 20000 }], ...extra });
 
+const { geraCodigo, hashCodigo } = await import('../api/_lib/convites.js');
+// Cria um convite válido direto no banco (o painel é testado na seção "Convites").
+const conv = async () => {
+  const codigo = geraCodigo();
+  await pg.query("insert into convites (id, codigo_hash, expira_em) values ($1,$2, now() + interval '7 days')", [crypto.randomUUID(), hashCodigo(codigo)]);
+  return codigo;
+};
+
 console.log('Setup');
 let segCookie, a, b;
 await t('setup recusa código errado', async () => {
@@ -79,13 +87,13 @@ await t('setup responde 404 se SETUP_TOKEN for removido', async () => {
 
 console.log('Autenticação');
 await t('cadastro cria segurado (nunca seguradora) e valida senha', async () => {
-  const curta = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', body: { nome: 'A', email: 'a@x.com', senha: '123' } });
+  const curta = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', body: { convite: await conv(), nome: 'A', email: 'a@x.com', senha: '123' } });
   assert.equal(curta.status, 400);
-  const tentaPapel = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', body: { nome: 'Maria', email: 'maria@exemplo.com', senha: 'senha12345', papel: 'seguradora' } });
+  const tentaPapel = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', body: { convite: await conv(), nome: 'Maria', email: 'maria@exemplo.com', senha: 'senha12345', papel: 'seguradora' } });
   assert.equal(tentaPapel.status, 201); assert.equal(tentaPapel.json.usuario.papel, 'segurado'); a = tentaPapel.cookie;
-  const dup = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', body: { nome: 'Maria', email: 'MARIA@exemplo.com', senha: 'senha12345' } });
+  const dup = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', body: { convite: await conv(), nome: 'Maria', email: 'MARIA@exemplo.com', senha: 'senha12345' } });
   assert.equal(dup.status, 409);
-  const r2 = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', body: { nome: 'Bruno', email: 'bruno@exemplo.com', senha: 'senha12345' } });
+  const r2 = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', body: { convite: await conv(), nome: 'Bruno', email: 'bruno@exemplo.com', senha: 'senha12345' } });
   b = r2.cookie;
 });
 await t('login errado = 401 e bloqueio após muitas tentativas', async () => {
@@ -390,7 +398,7 @@ await t('imagens do modelo: só PNG/JPG/WEBP em data URL (sem SVG, http, javascr
   }
 });
 await t('mass assignment: cadastro ignora "papel", "id" e outros campos extras', async () => {
-  const r = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '7.7.7.7' }, body: { nome: 'Mallory', email: 'mallory@x.com', senha: 'senha-bem-longa-1', papel: 'seguradora', id: idSeg, sessao_v: 99, email_verificado: true } });
+  const r = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '7.7.7.7' }, body: { convite: await conv(), nome: 'Mallory', email: 'mallory@x.com', senha: 'senha-bem-longa-1', papel: 'seguradora', id: idSeg, sessao_v: 99, email_verificado: true } });
   assert.equal(r.status, 201); assert.equal(r.json.usuario.papel, 'segurado'); assert.notEqual(r.json.usuario.id, idSeg);
   assert.equal((await call(mods.config, { url: '/api/config', cookie: r.cookie })).status, 403);
 });
@@ -402,7 +410,7 @@ await t('limites de tamanho: 300 obras e textos enormes são recusados/cortados'
   if (r.status === 201) { const d = (await call(mods.requests, { url: `/api/requests?id=${r.json.id}`, cookie: a })).json.solicitacao; assert.ok(d.observacoes.length <= 5000); }
 });
 await t('força bruta: após 8 erros o e-mail é bloqueado, mesmo trocando de IP', async () => {
-  await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '8.8.8.8' }, body: { nome: 'Vitima', email: 'vitima@x.com', senha: 'senha-da-vitima-1' } });
+  await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '8.8.8.8' }, body: { convite: await conv(), nome: 'Vitima', email: 'vitima@x.com', senha: 'senha-da-vitima-1' } });
   let bloqueou = false;
   for (let i = 0; i < 12; i++) {
     const r = await call(mods.auth, { method: 'POST', url: '/api/auth?action=login', headers: { 'x-forwarded-for': `10.1.1.${i}` }, body: { email: 'vitima@x.com', senha: 'chute' + i } });
@@ -413,7 +421,7 @@ await t('força bruta: após 8 erros o e-mail é bloqueado, mesmo trocando de IP
   assert.equal((await call(mods.auth, { method: 'POST', url: '/api/auth?action=login', body: { email: 'vitima@x.com', senha: 'senha-da-vitima-1' } })).status, 429);
 });
 await t('logout revoga a sessão: o mesmo cookie roubado deixa de funcionar', async () => {
-  const novo = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '6.6.6.6' }, body: { nome: 'Sessao Teste', email: 'sessao@x.com', senha: 'senha-sessao-123' } });
+  const novo = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '6.6.6.6' }, body: { convite: await conv(), nome: 'Sessao Teste', email: 'sessao@x.com', senha: 'senha-sessao-123' } });
   const cookie = novo.cookie;
   assert.ok((await call(mods.auth, { url: '/api/auth?action=me', cookie })).json.usuario);
   assert.equal((await call(mods.auth, { method: 'POST', url: '/api/auth?action=logout', cookie, body: {} })).status, 200);
@@ -422,7 +430,7 @@ await t('logout revoga a sessão: o mesmo cookie roubado deixa de funcionar', as
   assert.equal(l.status, 200); assert.ok((await call(mods.auth, { url: '/api/auth?action=me', cookie: l.cookie })).json.usuario); // novo login funciona
 });
 await t('anti-abuso: limite de solicitações por usuário e e-mails por destinatário', async () => {
-  const novo = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '5.5.5.5' }, body: { nome: 'Spammer', email: 'spam@x.com', senha: 'senha-spam-1234' } });
+  const novo = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '5.5.5.5' }, body: { convite: await conv(), nome: 'Spammer', email: 'spam@x.com', senha: 'senha-spam-1234' } });
   let porEmail = 0;
   for (let i = 0; i < 7; i++) { const r = await call(mods.requests, { method: 'POST', url: '/api/requests', cookie: novo.cookie, body: solicitacaoValida({ email: 'vitima.alvo@exemplo.com' }) }); if (r.status === 429) { porEmail = i; break; } }
   assert.equal(porEmail, 5, 'limite por destinatário deveria cortar na 6ª (cortou em ' + porEmail + ')');
@@ -449,7 +457,7 @@ const idToken = (claims = {}, { key = chaveG.privateKey, kid = 'kid-teste', alg 
   if (alg === 'HS256') return `${corpo}.${crypto.createHmac('sha256', 'qualquer').update(corpo).digest('base64url')}`;
   return `${corpo}.`;
 };
-const gLogin = (credential, ipx = '4.4.4.4') => call(mods.auth, { method: 'POST', url: '/api/auth?action=google', headers: { 'x-forwarded-for': ipx }, body: { credential } });
+const gLogin = async (credential, ipx = '4.4.4.4', convite) => call(mods.auth, { method: 'POST', url: '/api/auth?action=google', headers: { 'x-forwarded-for': ipx }, body: { credential, convite: convite ?? await conv() } });
 
 await t('sem GOOGLE_CLIENT_ID o recurso fica desligado (config = null, login = 404)', async () => {
   delete process.env.GOOGLE_CLIENT_ID;
@@ -503,7 +511,7 @@ await t('conta da seguradora NÃO entra por Google (nem tomada por quem tem o me
   assert.equal(r.status, 403); assert.ok(!r.cookie);
 });
 await t('vincular a uma conta criada por senha: senha antiga desativada e sessões antigas derrubadas (anti "pré-sequestro")', async () => {
-  const atacante = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '2.2.2.2' }, body: { nome: 'Atacante', email: 'dona.real@gmail.com', senha: 'senha-do-atacante-1' } });
+  const atacante = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '2.2.2.2' }, body: { convite: await conv(), nome: 'Atacante', email: 'dona.real@gmail.com', senha: 'senha-do-atacante-1' } });
   assert.equal(atacante.status, 201);
   await call(mods.requests, { method: 'POST', url: '/api/requests', cookie: atacante.cookie, body: solicitacaoValida({ email: 'dona.real@gmail.com' }) });
   const dona = await gLogin(idToken({ sub: '4400', email: 'dona.real@gmail.com', name: 'Dona Real' }));
@@ -516,7 +524,7 @@ await t('vincular a uma conta criada por senha: senha antiga desativada e sessõ
 await t('conta criada com Google não aceita login por senha e o e-mail dela não pode ser "cadastrado" de novo', async () => {
   const l = await call(mods.auth, { method: 'POST', url: '/api/auth?action=login', headers: { 'x-forwarded-for': '2.2.2.9' }, body: { email: 'cliente.google@gmail.com', senha: 'qualquer-senha-123' } });
   assert.equal(l.status, 401);
-  const r = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '2.2.2.8' }, body: { nome: 'Outro', email: 'cliente.google@gmail.com', senha: 'senha-longa-123' } });
+  const r = await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '2.2.2.8' }, body: { convite: await conv(), nome: 'Outro', email: 'cliente.google@gmail.com', senha: 'senha-longa-123' } });
   assert.equal(r.status, 409);
 });
 await t('o cliente do Google usa o sistema normalmente (solicitação) e o logout revoga a sessão', async () => {
@@ -531,6 +539,115 @@ await t('CSRF: login Google só do mesmo site; limite de tentativas por IP', asy
   let bloqueou = false;
   for (let i = 0; i < 35; i++) { const r = await gLogin('lixo.lixo.lixo', '1.9.9.9'); if (r.status === 429) { bloqueou = true; assert.ok(i >= 29); break; } }
   assert.ok(bloqueou);
+});
+
+console.log('Convites (criação de conta só com código do dono)');
+const reg = (corpo, ipx = '12.0.0.1') => call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': ipx }, body: { nome: 'Novo', senha: 'senha-nova-123', ...corpo } });
+let donoCookie, convSegurado;
+await t('sem código ou com código inventado não cria conta (e-mail nem chega a ser consultado)', async () => {
+  const semCodigo = await reg({ email: 'novo@x.com' });
+  assert.equal(semCodigo.status, 403); assert.equal(semCodigo.json.precisaConvite, true); assert.ok(!semCodigo.cookie);
+  assert.equal((await reg({ email: 'novo@x.com', convite: 'ABCD-EFGH' })).status, 403);
+  assert.equal((await reg({ email: 'maria@exemplo.com', convite: 'ABCD-EFGH' })).status, 403, 'revelaria que o e-mail existe');
+  assert.equal((await pg.query("select count(*)::int n from usuarios where email = 'novo@x.com'")).rows[0].n, 0);
+});
+await t('Google: conta nova sem código não é criada; com código válido é; quem já tem conta entra sem código', async () => {
+  const tok = () => idToken({ sub: '7700', email: 'semconvite@gmail.com' });
+  const r = await gLogin(tok(), '12.0.0.2', '');
+  assert.equal(r.status, 403); assert.equal(r.json.precisaConvite, true); assert.ok(!r.cookie);
+  assert.equal((await gLogin(tok(), '12.0.0.2', 'ZZZZ-ZZZZ')).status, 403);
+  assert.equal((await gLogin(tok(), '12.0.0.2')).status, 201);
+  assert.equal((await gLogin(tok(), '12.0.0.2', '')).status, 200);
+});
+await t('só a seguradora gera, lista e cancela códigos; o banco guarda apenas o hash', async () => {
+  donoCookie = (await call(mods.auth, { method: 'POST', url: '/api/auth?action=login', headers: { 'x-forwarded-for': '12.0.0.3' }, body: { email: 'ana@seguradora.com', senha: 'senha-segura-123' } })).cookie;
+  assert.ok(donoCookie);
+  assert.equal((await call(mods.convites, { url: '/api/convites' })).status, 401);
+  convSegurado = (await reg({ email: 'comum@x.com', convite: await conv() })).cookie;
+  assert.equal((await call(mods.convites, { method: 'POST', url: '/api/convites', cookie: convSegurado, body: {} })).status, 403);
+  assert.equal((await call(mods.convites, { method: 'POST', url: '/api/convites', cookie: donoCookie, headers: { origin: 'https://evil.example' }, body: {} })).status, 403);
+  const g = await call(mods.convites, { method: 'POST', url: '/api/convites', cookie: donoCookie, body: { nota: 'Galeria X' } });
+  assert.equal(g.status, 201); assert.match(g.json.codigo, /^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const linha = (await pg.query('select codigo_hash from convites where id = $1', [g.json.id])).rows[0];
+  assert.ok(!linha.codigo_hash.includes(g.json.codigo.replace('-', '')));
+  const l = await call(mods.convites, { url: '/api/convites', cookie: donoCookie });
+  assert.ok(!JSON.stringify(l.json).includes(g.json.codigo), 'o código não pode voltar na lista');
+  assert.equal(l.json.convites[0].nota, 'Galeria X'); assert.equal(l.json.convites[0].situacao, 'disponivel');
+  // usa o código: minúsculas e sem traço também valem; segunda vez não
+  assert.equal((await reg({ email: 'galeria@x.com', convite: g.json.codigo.toLowerCase().replace('-', '') }, '12.0.0.4')).status, 201);
+  assert.equal((await reg({ email: 'outro@x.com', convite: g.json.codigo }, '12.0.0.4')).status, 403);
+  const l2 = await call(mods.convites, { url: '/api/convites', cookie: donoCookie });
+  const usado = l2.json.convites.find((c) => c.id === g.json.id);
+  assert.equal(usado.situacao, 'usado'); assert.equal(usado.usado_email, 'galeria@x.com');
+  assert.equal((await call(mods.convites, { method: 'POST', url: '/api/convites?action=cancelar', cookie: donoCookie, body: { id: g.json.id } })).status, 409);
+});
+await t('código cancelado ou vencido não vale; e-mail repetido não gasta o código', async () => {
+  const a = await call(mods.convites, { method: 'POST', url: '/api/convites', cookie: donoCookie, body: {} });
+  assert.equal((await call(mods.convites, { method: 'POST', url: '/api/convites?action=cancelar', cookie: donoCookie, body: { id: a.json.id } })).status, 200);
+  assert.equal((await reg({ email: 'c1@x.com', convite: a.json.codigo }, '12.0.0.5')).status, 403);
+  const b = await call(mods.convites, { method: 'POST', url: '/api/convites', cookie: donoCookie, body: {} });
+  await pg.query("update convites set expira_em = now() - interval '1 minute' where id = $1", [b.json.id]);
+  assert.equal((await reg({ email: 'c2@x.com', convite: b.json.codigo }, '12.0.0.5')).status, 403);
+  const c = await conv();
+  assert.equal((await reg({ email: 'galeria@x.com', convite: c }, '12.0.0.6')).status, 409);
+  assert.equal((await reg({ email: 'c3@x.com', convite: c }, '12.0.0.6')).status, 201);
+});
+await t('dois cadastros ao mesmo tempo com o mesmo código: só um passa', async () => {
+  const c = await conv();
+  const [a, b] = await Promise.all([reg({ email: 'p1@x.com', convite: c }, '12.0.0.7'), reg({ email: 'p2@x.com', convite: c }, '12.0.0.8')]);
+  assert.deepEqual([a.status, b.status].sort(), [201, 403]);
+});
+await t('adivinhação de código é bloqueada após 10 erros', async () => {
+  for (let i = 0; i < 10; i++) assert.equal((await reg({ email: `z${i}@x.com`, convite: 'QQQQ-QQQQ' }, '12.9.9.9')).status, 403);
+  assert.equal((await reg({ email: 'z@x.com', convite: await conv() }, '12.9.9.9')).status, 429);
+});
+await t('dono troca o e-mail de acesso: exige senha, derruba a sessão antiga e o novo e-mail passa a logar', async () => {
+  const troca = (cookie, corpo) => call(mods.auth, { method: 'POST', url: '/api/auth?action=trocar-email', cookie, body: corpo });
+  assert.equal((await troca(convSegurado, { novoEmail: 'x@y.com', senha: 'senha-nova-123' })).status, 403);
+  assert.equal((await troca(donoCookie, { novoEmail: 'marcelocruz@focoart.com.br', senha: 'errada-123456' })).status, 403);
+  assert.equal((await troca(donoCookie, { novoEmail: 'comum@x.com', senha: 'senha-segura-123' })).status, 409);
+  const r = await troca(donoCookie, { novoEmail: 'MarceloCruz@focoart.com.br', senha: 'senha-segura-123' });
+  assert.equal(r.status, 200); assert.equal(r.json.usuario.email, 'marcelocruz@focoart.com.br');
+  assert.equal((await call(mods.convites, { url: '/api/convites', cookie: donoCookie })).status, 401);
+  assert.equal((await call(mods.convites, { url: '/api/convites', cookie: r.cookie })).status, 200);
+  const l = await call(mods.auth, { method: 'POST', url: '/api/auth?action=login', headers: { 'x-forwarded-for': '12.0.0.9' }, body: { email: 'marcelocruz@focoart.com.br', senha: 'senha-segura-123' } });
+  assert.equal(l.status, 200); assert.equal(l.json.usuario.papel, 'seguradora');
+});
+
+console.log('Cotação do site e avisos por e-mail');
+const emailsEnviados = () => externas.filter((e) => e.url.includes('resend.com'));
+const cotar = (corpo, ipx = '13.0.0.1') => call(mods.quote, { method: 'POST', url: '/api/quote', headers: { 'x-forwarded-for': ipx }, body: corpo });
+const cotacao = { nome: 'Carla <b>', email: 'carla@cliente.com', tel: '21 99999-0000', segmento: 'Obras de Arte', valor: 'Prefiro não informar ainda', local: 'Residência', mensagem: '<script>x</script>' };
+await t('cotação é enviada ao e-mail da seguradora (não ao cliente nem ao NOTIFY_EMAIL), com "Responder" para o cliente', async () => {
+  process.env.NOTIFY_EMAIL = 'antigo@errado.com';
+  externas.length = 0;
+  assert.equal((await cotar(cotacao)).status, 200);
+  const [m] = emailsEnviados();
+  assert.deepEqual(m.body.to, ['marcelocruz@focoart.com.br']);
+  assert.equal(m.body.reply_to, 'carla@cliente.com');
+  assert.match(m.body.html, /Prefiro não informar ainda/);
+  assert.ok(!m.body.html.includes('<script>') && !m.body.html.includes('<b>'));
+});
+await t('nova solicitação de certificado: confirmação ao segurado e aviso só para a seguradora', async () => {
+  const c = (await call(mods.auth, { method: 'POST', url: '/api/auth?action=register', headers: { 'x-forwarded-for': '13.0.0.2' }, body: { convite: await conv(), nome: 'Seg', email: 'seg.aviso@x.com', senha: 'senha-seg-123' } })).cookie;
+  externas.length = 0;
+  assert.equal((await call(mods.requests, { method: 'POST', url: '/api/requests', cookie: c, body: solicitacaoValida({ email: 'seg.aviso@x.com' }) })).status, 201);
+  const por = Object.fromEntries(emailsEnviados().map((e) => [e.body.subject.startsWith('Nova') ? 'aviso' : 'confirmacao', e.body.to]));
+  assert.deepEqual(por.aviso, ['marcelocruz@focoart.com.br']);
+  assert.deepEqual(por.confirmacao, ['seg.aviso@x.com']);
+  delete process.env.NOTIFY_EMAIL;
+});
+await t('cotação: valida, barra outro site, ignora robô, limita abuso e não finge sucesso se o e-mail falhar', async () => {
+  assert.equal((await cotar({ ...cotacao, email: 'x' }, '13.0.0.3')).status, 400);
+  assert.equal((await call(mods.quote, { method: 'POST', url: '/api/quote', headers: { origin: 'https://evil.example' }, body: cotacao })).status, 403);
+  externas.length = 0;
+  assert.equal((await cotar({ ...cotacao, site: 'spam' }, '13.0.0.3')).status, 200);
+  assert.equal(emailsEnviados().length, 0);
+  for (let i = 0; i < 5; i++) assert.equal((await cotar(cotacao, '13.0.0.4')).status, 200);
+  assert.equal((await cotar(cotacao, '13.0.0.4')).status, 429);
+  const chave = process.env.RESEND_API_KEY; delete process.env.RESEND_API_KEY;
+  assert.equal((await cotar(cotacao, '13.0.0.5')).status, 502);
+  process.env.RESEND_API_KEY = chave;
 });
 
 console.log(`\n${ok} verificações passaram${process.exitCode ? ' — HÁ FALHAS' : ''}.`);

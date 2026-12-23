@@ -45,7 +45,8 @@
         <p class="status-linha espaco" id="auth-msg-entrar" role="alert"></p>
       </form>
       <form id="f-criar" novalidate hidden>
-        <div class="campo"><label for="c-nome">Nome completo ou razão social</label><input id="c-nome" autocomplete="name" required></div>
+        <div class="campo"><label for="c-convite">Código de convite</label><input id="c-convite" autocomplete="off" maxlength="20" placeholder="XXXX-XXXX" autocapitalize="characters" spellcheck="false" required><p class="dica" style="margin-top:6px">A criação de conta depende de um código enviado pela Foco Art Seguros.</p></div>
+        <div class="campo espaco"><label for="c-nome">Nome completo ou razão social</label><input id="c-nome" autocomplete="name" required></div>
         <div class="campo espaco"><label for="c-email">E-mail</label><input id="c-email" type="email" autocomplete="email" required></div>
         <div class="campo espaco"><label for="c-senha">Senha (mínimo 8 caracteres)</label><input id="c-senha" type="password" autocomplete="new-password" minlength="8" required></div>
         <div class="espaco"><button class="btn" style="width:100%" type="submit">Criar conta</button></div>

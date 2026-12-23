@@ -147,3 +147,19 @@ O ID do cliente é público (aparece no navegador); **não há segredo para guar
 - O banco se atualiza sozinho na primeira requisição (nenhum SQL manual).
 
 Testes: `npm test` (54 verificações de API/segurança) e, com o servidor de teste (`node tests/devserver.mjs`), `tests/e2e*.mjs` no navegador; `GOOGLE_TEST=1 node tests/devserver.mjs` + `node tests/e2e-google.mjs` simula o Google.
+
+---
+
+## Criação de conta só com convite
+- Na **Área da seguradora → Convites e acesso**, clique em **Gerar código** e envie o **link de convite** ao cliente.
+- Cada código vale para **uma conta só**, expira em **7 dias** e pode ser cancelado antes do uso. O código só aparece na hora em que é gerado.
+- Vale para cadastro por e-mail/senha e para o primeiro acesso com Google. Quem já tem conta entra normalmente.
+
+## E-mail de acesso da seguradora
+Em **Convites e acesso → E-mail de acesso desta área** (pede a senha atual). Os avisos de nova solicitação e de nova cotação vão para esse mesmo e-mail de login (`NOTIFY_EMAIL` só é usado se não existir conta da seguradora).
+
+## Testes
+`npm test` (61 verificações) e, no navegador, `tests/e2e-convites.mjs` além dos demais `tests/e2e*.mjs`.
+
+## Cotação da página inicial
+O formulário envia os dados por e-mail (`api/quote.js`), com "Responder" apontando para o cliente. Limite: 5 por hora por pessoa e 40 por dia no total.

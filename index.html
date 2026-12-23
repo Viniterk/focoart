@@ -1160,7 +1160,7 @@ footer {
             <div class="ci-label">WhatsApp &amp; Telefone</div>
             <div class="ci-value">
               <a href="https://wa.me/5521981075500">+55 21 98107.5500</a><br>
-              <a href="tel:+552139423709">+55 21 3217.0908</a><br>
+              <a href="tel:+552139558090">+55 21 3955.8090</a><br>
               <a href="tel:+13253401168">+1 325 340 1168</a>
             </div>
           </div>
@@ -1199,6 +1199,7 @@ footer {
 
           <form id="quote-form" onsubmit="submitQuote(event)" style="display:flex;flex-direction:column;gap:14px;">
             <input type="hidden" id="selected-segment" value="">
+            <input type="text" id="f-site" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
 
             <div class="form-col-2">
               <div class="form-group">
@@ -1226,7 +1227,7 @@ footer {
                   <option>R$ 500k – R$ 1 milhão</option>
                   <option>R$ 1M – R$ 5 milhões</option>
                   <option>Acima de R$ 5 milhões</option>
-                  <option>Prefiro não informar</option>
+                  <option>Prefiro não informar ainda</option>
                 </select>
               </div>
               <div class="form-group">
@@ -1248,6 +1249,7 @@ footer {
             </div>
 
             <button type="submit" class="btn-submit" id="submit-btn">Enviar Solicitação de Cotação</button>
+            <p class="form-fine" id="quote-msg" role="alert" style="display:none;color:#e8a0a0;font-size:13px"></p>
             <p class="form-fine">🔒 Suas informações são tratadas com total confidencialidade · LGPD compliant</p>
           </form>
         </div>
@@ -1315,7 +1317,7 @@ footer {
       <h4>Contato</h4>
       <ul>
         <li><a href="https://wa.me/5521981075500">+55 21 98107.5500</a></li>
-        <li><a href="tel:+552139423709">+55 21 3942.3709</a></li>
+        <li><a href="tel:+552139558090">+55 21 3955.8090</a></li>
         <li><a href="mailto:contato@focoartseguros.com.br">contato@focoartseguros.com.br</a></li>
         <li><a href="#">Jacarepaguá · RJ</a></li>
       </ul>
@@ -1562,18 +1564,44 @@ function selectPill(el, value) {
   if (!msgField.value) msgField.placeholder = `Conte-nos sobre seu(s) ${value.toLowerCase()}...`;
 }
 
-function submitQuote(e) {
+async function submitQuote(e) {
   e.preventDefault();
+  const form = e.target;
   const btn = document.getElementById('submit-btn');
+  const msg = document.getElementById('quote-msg');
+  const v = (id) => document.getElementById(id).value.trim();
+  msg.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Enviando…';
+  let erro = '';
+  try {
+    const r = await fetch('/api/quote', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nome: v('f-nome'), email: v('f-email'), tel: v('f-tel'), segmento: v('selected-segment'),
+        valor: v('f-valor'), local: v('f-local'), mensagem: v('f-msg'), site: v('f-site') })
+    });
+    if (!r.ok) erro = (await r.json().catch(() => ({}))).erro || 'Não conseguimos enviar agora. Fale com a gente pelo WhatsApp.';
+  } catch {
+    erro = 'Sem conexão. Verifique sua internet e tente de novo.';
+  }
+  if (erro) {
+    msg.textContent = erro;
+    msg.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Enviar Solicitação de Cotação';
+    return;
+  }
   btn.textContent = '✓ Solicitação recebida — retornaremos em até 24h';
   btn.style.background = '#1E5C3A';
   btn.style.color = '#a8e6c2';
+  form.reset();
+  document.getElementById('selected-segment').value = '';
+  document.querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
   setTimeout(() => {
+    btn.disabled = false;
     btn.textContent = 'Enviar Solicitação de Cotação';
     btn.style.background = '';
     btn.style.color = '';
-    e.target.reset();
-    document.querySelectorAll('.pill').forEach(p => p.classList.remove('selected'));
   }, 5000);
 }
 

@@ -90,3 +90,15 @@ create table if not exists limites (
 );
 
 create index if not exists limites_idx on limites (chave, em);
+
+create table if not exists convites (
+  id uuid primary key,
+  codigo_hash text not null unique,
+  nota text not null default '',
+  criado_por uuid,
+  criado_em timestamptz not null default now(),
+  expira_em timestamptz not null,
+  usado_em timestamptz,
+  usado_por uuid,
+  revogado_em timestamptz
+);

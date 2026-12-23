@@ -48,7 +48,7 @@ function desenhaConta() {
         h('div', { class: 'quem-email' }, usuario.email),
         h('span', { class: 'quem-papel' }, ehSeguradora ? 'Seguradora' : 'Cliente')),
       ehSeguradora
-        ? h('a', { href: '/certificados/seguradora/', role: 'menuitem' }, 'Painel da seguradora')
+        ? h('a', { href: '/certificados/seguradora/', role: 'menuitem' }, 'Área da seguradora')
         : [
           h('a', { href: '/certificados/', role: 'menuitem' }, 'Solicitar certificado'),
           h('a', { href: '/certificados/#minhas', role: 'menuitem' }, 'Meus certificados'),
@@ -93,6 +93,7 @@ function abreModal(aba = 'entrar') {
     campo('fa-e-senha', 'Senha', { type: 'password', autocomplete: 'current-password' }),
     h('button', { class: 'fa-enviar', type: 'submit' }, 'Entrar'));
   const fCriar = h('form', { novalidate: true, hidden: true },
+    campo('fa-c-convite', 'Código de convite (peça à Foco Art)', { autocomplete: 'off', maxlength: 20, placeholder: 'XXXX-XXXX', autocapitalize: 'characters' }),
     campo('fa-c-nome', 'Nome completo ou razão social', { autocomplete: 'name', maxlength: 150 }),
     campo('fa-c-email', 'E-mail', { type: 'email', autocomplete: 'email' }),
     campo('fa-c-senha', 'Senha (mínimo 8 caracteres)', { type: 'password', autocomplete: 'new-password', minlength: 8 }),
@@ -119,7 +120,7 @@ function abreModal(aba = 'entrar') {
     } catch (err) { msg.className = 'fa-msg erro'; msg.textContent = err.message; b.disabled = false; }
   });
   enviar(fEntrar, 'login', () => ({ email: fEntrar.querySelector('#fa-e-email').value, senha: fEntrar.querySelector('#fa-e-senha').value }));
-  enviar(fCriar, 'register', () => ({ nome: fCriar.querySelector('#fa-c-nome').value, email: fCriar.querySelector('#fa-c-email').value, senha: fCriar.querySelector('#fa-c-senha').value }));
+  enviar(fCriar, 'register', () => ({ convite: fCriar.querySelector('#fa-c-convite').value, nome: fCriar.querySelector('#fa-c-nome').value, email: fCriar.querySelector('#fa-c-email').value, senha: fCriar.querySelector('#fa-c-senha').value }));
 
   // "Continuar com o Google": o servidor só mostra se estiver configurado (GOOGLE_CLIENT_ID).
   const gSlot = h('div', { class: 'fa-google', hidden: true }, h('div', { class: 'fa-google-btn' }), h('div', { class: 'fa-ou' }, h('span', {}, 'ou com e-mail')));
@@ -137,6 +138,7 @@ function abreModal(aba = 'entrar') {
   document.body.style.overflow = 'hidden';
   mostra(aba);
   montaBotaoGoogle(gSlot, {
+    convite: () => fCriar.querySelector('#fa-c-convite').value,
     onUsuario: (u) => {
       usuario = u;
       if (dentroDeCertificados) { location.reload(); return; }
@@ -162,7 +164,7 @@ async function renderPortal() {
   if (!usuario) {
     portal.append(h('div', { class: 'fa-portal-card' },
       h('h3', {}, 'Acesso ao ', h('em', {}, 'Portal')),
-      h('p', { class: 'sub' }, 'Entre com a sua conta para solicitar certificados de seguro e acompanhar o andamento. Ainda não tem conta? Crie em poucos segundos: é a mesma conta para todo o site.'),
+      h('p', { class: 'sub' }, 'Entre com a sua conta para solicitar certificados de seguro e acompanhar o andamento. Ainda não tem conta? Peça um código de convite à Foco Art e crie a sua: é a mesma conta para todo o site.'),
       h('div', { class: 'fa-portal-acoes' },
         h('button', { type: 'button', class: 'fa-btn cheio', 'data-abrir-conta': 'entrar' }, 'Entrar'),
         h('button', { type: 'button', class: 'fa-btn', 'data-abrir-conta': 'criar' }, 'Criar conta'))));
@@ -214,7 +216,7 @@ async function renderPortal() {
 
   cartao.append(h('div', { class: 'fa-portal-acoes' },
     ehSeguradora
-      ? h('a', { class: 'fa-btn cheio', href: '/certificados/seguradora/' }, 'Abrir painel da seguradora')
+      ? h('a', { class: 'fa-btn cheio', href: '/certificados/seguradora/' }, 'Abrir área da seguradora')
       : [h('a', { class: 'fa-btn cheio', href: '/certificados/' }, 'Solicitar certificado'),
          h('a', { class: 'fa-btn', href: '/certificados/#minhas' }, 'Ver todas as solicitações')]));
   portal.replaceChildren(cartao);
@@ -230,6 +232,7 @@ const gPagina = document.getElementById('google-slot');
 if (gPagina && !usuario) {
   const gMsg = document.getElementById('google-msg');
   montaBotaoGoogle(gPagina, {
+    convite: () => document.getElementById('c-convite')?.value || '',
     onUsuario: () => location.reload(),
     onErro: (m) => { if (gMsg) { gMsg.textContent = m; gMsg.className = 'status-linha erro'; } }
   });

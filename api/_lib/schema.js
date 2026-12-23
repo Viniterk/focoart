@@ -73,6 +73,17 @@ export const SCHEMA = [
   dados jsonb not null default '{}'::jsonb,
   atualizado_em timestamptz not null default now()
 )`,
+`create table if not exists convites (
+  id uuid primary key,
+  codigo_hash text not null unique,
+  nota text not null default '',
+  criado_por uuid,
+  criado_em timestamptz not null default now(),
+  expira_em timestamptz not null,
+  usado_em timestamptz,
+  usado_por uuid,
+  revogado_em timestamptz
+)`,
 `create table if not exists limites (
   chave text not null,
   em timestamptz not null default now()

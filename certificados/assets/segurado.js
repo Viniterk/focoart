@@ -17,6 +17,13 @@ function iniciaAuth() {
     $$('[data-auth]').forEach((x) => x.classList.toggle('ativa', x === b));
     $('#f-entrar').hidden = criar; $('#f-criar').hidden = !criar;
   }));
+  // Link de convite (?convite=XXXX-XXXX): abre "Criar conta" com o código preenchido.
+  const codigo = new URLSearchParams(location.search).get('convite');
+  if (codigo) {
+    $('#c-convite').value = codigo.slice(0, 20);
+    $('[data-auth="criar"]').click();
+    history.replaceState(null, '', location.pathname);
+  }
   const enviar = (form, msg, acao, dados) => form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const m = $(msg); mostraStatus(m, 'Aguarde…');
@@ -24,7 +31,7 @@ function iniciaAuth() {
     catch (err) { mostraStatus(m, err.message, 'erro'); }
   });
   enviar($('#f-entrar'), '#auth-msg-entrar', 'login', () => ({ email: $('#e-email').value, senha: $('#e-senha').value }));
-  enviar($('#f-criar'), '#auth-msg-criar', 'register', () => ({ nome: $('#c-nome').value, email: $('#c-email').value, senha: $('#c-senha').value }));
+  enviar($('#f-criar'), '#auth-msg-criar', 'register', () => ({ convite: $('#c-convite').value, nome: $('#c-nome').value, email: $('#c-email').value, senha: $('#c-senha').value }));
 }
 
 /* ---------- Área logada ---------- */
