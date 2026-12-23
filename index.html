@@ -129,7 +129,7 @@ nav {
   font-family: var(--serif); font-size: 20px; font-weight: 500;
   color: var(--gold); text-decoration: none; letter-spacing: 0.04em; white-space: nowrap;
 }
-.nav-logo span { color: var(--text); font-weight: 300; }
+.nav-logo img { display: block; height: 42px; width: auto; }
 .nav-links { display: flex; gap: 28px; list-style: none; }
 .nav-links a {
   color: var(--text-muted); text-decoration: none;
@@ -567,7 +567,7 @@ footer {
 @media (min-width: 901px) and (max-width: 1180px) {
   .nav-links { gap: 16px; }
   .nav-links a { letter-spacing: 0.06em; }
-  .nav-logo { font-size: 18px; }
+  .nav-logo img { height: 34px; }
 }
 
 /* ===== TICKER ===== */
@@ -616,7 +616,7 @@ footer {
 <!-- ═══════════════ NAV ═══════════════ -->
 <nav id="main-nav">
   <!-- EDITAR: LOGO / NOME -->
-  <a href="#inicio" class="nav-logo">Foco Art <span>Seguros</span></a>
+  <a href="#inicio" class="nav-logo"><img src="/logo-claro.png" alt="Foco Art Seguros" width="480" height="148"></a>
   <ul class="nav-links">
     <li><a href="#segmentos">Segmentos</a></li>
     <li><a href="#sobre">Sobre</a></li>
