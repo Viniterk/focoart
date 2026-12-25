@@ -601,19 +601,6 @@ await t('adivinhação de código é bloqueada após 10 erros', async () => {
   for (let i = 0; i < 10; i++) assert.equal((await reg({ email: `z${i}@x.com`, convite: 'QQQQ-QQQQ' }, '12.9.9.9')).status, 403);
   assert.equal((await reg({ email: 'z@x.com', convite: await conv() }, '12.9.9.9')).status, 429);
 });
-await t('dono troca o e-mail de acesso: exige senha, derruba a sessão antiga e o novo e-mail passa a logar', async () => {
-  const troca = (cookie, corpo) => call(mods.auth, { method: 'POST', url: '/api/auth?action=trocar-email', cookie, body: corpo });
-  assert.equal((await troca(convSegurado, { novoEmail: 'x@y.com', senha: 'senha-nova-123' })).status, 403);
-  assert.equal((await troca(donoCookie, { novoEmail: 'marcelocruz@focoart.com.br', senha: 'errada-123456' })).status, 403);
-  assert.equal((await troca(donoCookie, { novoEmail: 'comum@x.com', senha: 'senha-segura-123' })).status, 409);
-  const r = await troca(donoCookie, { novoEmail: 'MarceloCruz@focoart.com.br', senha: 'senha-segura-123' });
-  assert.equal(r.status, 200); assert.equal(r.json.usuario.email, 'marcelocruz@focoart.com.br');
-  assert.equal((await call(mods.convites, { url: '/api/convites', cookie: donoCookie })).status, 401);
-  assert.equal((await call(mods.convites, { url: '/api/convites', cookie: r.cookie })).status, 200);
-  const l = await call(mods.auth, { method: 'POST', url: '/api/auth?action=login', headers: { 'x-forwarded-for': '12.0.0.9' }, body: { email: 'marcelocruz@focoart.com.br', senha: 'senha-segura-123' } });
-  assert.equal(l.status, 200); assert.equal(l.json.usuario.papel, 'seguradora');
-});
-
 console.log('Cotação do site e avisos por e-mail');
 const emailsEnviados = () => externas.filter((e) => e.url.includes('resend.com'));
 const cotar = (corpo, ipx = '13.0.0.1') => call(mods.quote, { method: 'POST', url: '/api/quote', headers: { 'x-forwarded-for': ipx }, body: corpo });
@@ -623,7 +610,7 @@ await t('cotação é enviada ao e-mail da seguradora (não ao cliente nem ao NO
   externas.length = 0;
   assert.equal((await cotar(cotacao)).status, 200);
   const [m] = emailsEnviados();
-  assert.deepEqual(m.body.to, ['marcelocruz@focoart.com.br']);
+  assert.deepEqual(m.body.to, ['ana@seguradora.com']);
   assert.equal(m.body.reply_to, 'carla@cliente.com');
   assert.match(m.body.html, /Prefiro não informar ainda/);
   assert.ok(!m.body.html.includes('<script>') && !m.body.html.includes('<b>'));
@@ -633,7 +620,7 @@ await t('nova solicitação de certificado: confirmação ao segurado e aviso s�
   externas.length = 0;
   assert.equal((await call(mods.requests, { method: 'POST', url: '/api/requests', cookie: c, body: solicitacaoValida({ email: 'seg.aviso@x.com' }) })).status, 201);
   const por = Object.fromEntries(emailsEnviados().map((e) => [e.body.subject.startsWith('Nova') ? 'aviso' : 'confirmacao', e.body.to]));
-  assert.deepEqual(por.aviso, ['marcelocruz@focoart.com.br']);
+  assert.deepEqual(por.aviso, ['ana@seguradora.com']);
   assert.deepEqual(por.confirmacao, ['seg.aviso@x.com']);
   delete process.env.NOTIFY_EMAIL;
 });

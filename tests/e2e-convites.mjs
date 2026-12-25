@@ -1,4 +1,4 @@
-// Teste no navegador: dono gera o código no painel, cliente cria a conta pelo link, e a troca do e-mail de acesso.
+// Teste no navegador: dono gera o código no painel, cliente cria a conta pelo link.
 // Requer: node tests/devserver.mjs (banco limpo)
 import assert from 'node:assert/strict';
 import chromium from '@sparticuz/chromium';
@@ -63,13 +63,6 @@ await s.click('#conv-gerar'); await s.waitForSelector('#conv-lista .btn.perigo')
 await s.click('#conv-lista .btn.perigo');
 await s.waitForFunction(() => /Cancelado/.test(document.querySelector('#conv-lista').textContent)); ok('dono cancela um código não usado');
 
-await s.type('#em-novo', 'marcelocruz@focoart.com.br'); await s.type('#em-repete', 'marcelocruz@focoart.com.b'); await s.type('#em-senha', 'senha-segura-123');
-await s.click('#f-email button[type=submit]');
-await s.waitForFunction(() => /não são iguais/.test(document.querySelector('#em-msg').textContent));
-await s.type('#em-repete', 'r');
-await s.click('#f-email button[type=submit]');
-await s.waitForFunction(() => /No próximo login use marcelocruz@focoart.com.br/.test(document.querySelector('#em-msg').textContent));
-assert.equal(await texto(s, '#email-atual'), 'marcelocruz@focoart.com.br'); ok('e-mail de acesso trocado pelo painel');
 await s.setViewport({ width: 390, height: 844 }); await sleep(300);
 assert.ok(await s.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'rolagem horizontal no celular'); ok('aba de convites cabe no celular');
 await s.screenshot({ path: '/tmp/convites-celular.png', fullPage: true });

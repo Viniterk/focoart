@@ -5,7 +5,7 @@ $('#carregando').hidden = true;
 montaTopo(usuario);
 if (!usuario) iniciaLogin();
 else if (usuario.papel !== 'seguradora') $('#v-negado').hidden = false;
-else iniciaApp(usuario);
+else iniciaApp();
 
 function iniciaLogin() {
   $('#v-login').hidden = false;
@@ -22,7 +22,7 @@ const fmtExtra = (x) => {
   return x.valor;
 };
 
-function iniciaApp(eu) {
+function iniciaApp() {
   $('#v-app').hidden = false;
   let cfg = {}, campos = [], pronto = false, atual = null, sigDesenhada = false, sigDados = '', logoDados = '';
 
@@ -234,20 +234,6 @@ function iniciaApp(eu) {
   };
   $('#conv-copiar').addEventListener('click', () => copia(codigoNovo));
   $('#conv-copiar-link').addEventListener('click', () => copia(`${location.origin}/certificados/?convite=${codigoNovo}`));
-
-  /* ---------- E-mail de acesso ---------- */
-  $('#email-atual').textContent = eu.email;
-  $('#f-email').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const novoEmail = $('#em-novo').value.trim().toLowerCase();
-    if (novoEmail !== $('#em-repete').value.trim().toLowerCase()) return mostraStatus($('#em-msg'), 'Os dois e-mails não são iguais.', 'erro');
-    mostraStatus($('#em-msg'), 'Aguarde…');
-    try {
-      const r = await api('/api/auth?action=trocar-email', { method: 'POST', json: { novoEmail, senha: $('#em-senha').value } });
-      $('#email-atual').textContent = r.usuario.email; $('#f-email').reset();
-      mostraStatus($('#em-msg'), `Pronto. No próximo login use ${r.usuario.email}.`, 'ok');
-    } catch (err) { mostraStatus($('#em-msg'), err.message, 'erro'); }
-  });
 
   carregaConfig().catch(() => {}); carregaLista();
 }

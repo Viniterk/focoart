@@ -55,30 +55,6 @@ export default handler(async (req, res) => {
   const senha = typeof b.senha === 'string' ? b.senha : '';
   const meuIp = ip(req);
 
-  if (action === 'trocar-email') {
-    const atual = await usuarioAtual(req);
-    if (!atual) throw new HttpError(401, 'Faça login novamente.');
-    if (atual.papel !== 'seguradora') throw new HttpError(403, 'Sem permissão.');
-    const novo = txt(b.novoEmail, 254).toLowerCase();
-    if (!emailValido(novo)) throw new HttpError(400, 'Informe um e-mail válido.');
-    await exigeDentroDoLimite(`troca:${atual.id}`, 6, 15);
-    const [u] = await q('select senha_hash from usuarios where id = $1', [atual.id]);
-    if (!u?.senha_hash || !(await confereSenha(senha, u.senha_hash))) {
-      await registraLimite(`troca:${atual.id}`);
-      throw new HttpError(403, 'Senha atual incorreta.');
-    }
-    let r;
-    try {
-      // sessao_v + 1 derruba as sessões abertas com o e-mail antigo; esta recebe um cookie novo abaixo.
-      r = await q('update usuarios set email = $2, sessao_v = sessao_v + 1 where id = $1 returning id, email, nome, papel, sessao_v', [atual.id, novo]);
-    } catch (e) {
-      if (e && e.code === '23505') throw new HttpError(409, 'Este e-mail já pertence a outra conta.');
-      throw e;
-    }
-    setCookieSessao(res, r[0].id, r[0].sessao_v);
-    return send(res, 200, { usuario: publico(r[0]) });
-  }
-
   if (action === 'google') {
     if (!googleClientId()) throw new HttpError(404, 'Login com Google não está ativado.');
     await exigeDentroDoLimite(`google:${meuIp}`, 30, 15);
